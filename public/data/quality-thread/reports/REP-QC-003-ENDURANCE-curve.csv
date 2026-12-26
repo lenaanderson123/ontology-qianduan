@@ -1,0 +1,5 @@
+sample,metric,value,unit,judgement
+CRK-SUP-C-01-001,耐久有效小时,840,h,不合格
+CRK-SUP-C-01-001,试验转速,1800,r/min,演示工况
+CRK-SUP-C-01-001,扭矩,2100,N·m,演示工况
+CRK-SUP-C-01-001,油温,110,°C,合格

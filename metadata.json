@@ -1,0 +1,6 @@
+{
+  "name": "质量闭环星图 v5",
+  "description": "柴油机曲轴全链路质量闭环星图控制台，集成辐射星图、九步追溯动画、实验报告、FMEA 修订对比与本体问答。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

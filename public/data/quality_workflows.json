@@ -1,0 +1,2774 @@
+{
+  "QC-001": {
+    "fictional": true,
+    "mode": "local-sandbox",
+    "notice": "虚构质量案例；执行仅修改独立本地沙箱文件。既有试验为演示证据回放，不代表现场工序执行、企业批准或生产闭环。",
+    "query": "QC-001",
+    "documents": [
+      {
+        "document_uid": "LOCAL-QC-001-DFMEA-WEICHAI-V2",
+        "scope": "DFMEA",
+        "owner": "潍柴研发/进厂质量",
+        "before_uid": "DFMEA-WEICHAI-V1",
+        "after_uid": "DFMEA-WEICHAI-V2",
+        "status": "draft",
+        "changes": [
+          {
+            "field": "prevention",
+            "before": "受控图样、仿真与设计评审",
+            "after": "C02圆角优化与同载荷应力复核",
+            "characteristic": "圆角疲劳开裂"
+          },
+          {
+            "field": "detection_control",
+            "before": "研发疲劳及发动机耐久试验",
+            "after": "独立6件疲劳+3台耐久拆检验证",
+            "characteristic": "圆角疲劳开裂"
+          },
+          {
+            "field": "occurrence",
+            "before": 5,
+            "after": 3,
+            "characteristic": "圆角疲劳开裂"
+          },
+          {
+            "field": "detection",
+            "before": 6,
+            "after": 3,
+            "characteristic": "圆角疲劳开裂"
+          },
+          {
+            "field": "rpn",
+            "before": 270,
+            "after": 81,
+            "characteristic": "圆角疲劳开裂"
+          },
+          {
+            "field": "evidence_basis",
+            "before": "原演示基线；未取得降分证据的条目保留原评分",
+            "after": "QC-001及独立完成验证",
+            "characteristic": "圆角疲劳开裂"
+          }
+        ],
+        "before": [
+          {
+            "risk_uid": "DFMEA-WEICHAI-V1-R01",
+            "revision_uid": "DFMEA-WEICHAI-V1",
+            "scope": "DFMEA",
+            "owner": "潍柴研发（演示角色）",
+            "site_uid": null,
+            "design_uid": "DES-CRK-C01",
+            "function": "传递扭矩并满足规定载荷谱寿命",
+            "characteristic": "圆角半径与残余压应力",
+            "failure_mode": "圆角疲劳开裂",
+            "effect": "曲轴断裂、发动机失去动力",
+            "cause": "承载圆角应力集中",
+            "severity": 9,
+            "occurrence": 5,
+            "detection": 6,
+            "rpn": 270,
+            "action_priority": "需优先评审",
+            "priority_note": "演示评审标签，不是AIAG-VDA官方AP查表结果；RPN仅辅助，严重度不因检测增强而降低。",
+            "prevention": "受控图样、仿真与设计评审",
+            "detection_control": "研发疲劳及发动机耐久试验",
+            "evidence_basis": "原演示基线；未取得降分证据的条目保留原评分",
+            "special_characteristic": "关键特性（演示）",
+            "notes": "设计原因与制造原因分别评审；供应商工艺变化不自动构成设计缺陷。"
+          }
+        ],
+        "after": [
+          {
+            "risk_uid": "DFMEA-WEICHAI-V2-R01",
+            "revision_uid": "DFMEA-WEICHAI-V2",
+            "scope": "DFMEA",
+            "owner": "潍柴研发（演示角色）",
+            "site_uid": null,
+            "design_uid": "DES-CRK-C02",
+            "function": "传递扭矩并满足规定载荷谱寿命",
+            "characteristic": "圆角半径与残余压应力",
+            "failure_mode": "圆角疲劳开裂",
+            "effect": "曲轴断裂、发动机失去动力",
+            "cause": "承载圆角应力集中",
+            "severity": 9,
+            "occurrence": 3,
+            "detection": 3,
+            "rpn": 81,
+            "action_priority": "措施后待持续监控",
+            "priority_note": "演示评审标签，不是AIAG-VDA官方AP查表结果；RPN仅辅助，严重度不因检测增强而降低。",
+            "prevention": "C02圆角优化与同载荷应力复核",
+            "detection_control": "独立6件疲劳+3台耐久拆检验证",
+            "evidence_basis": "QC-001及独立完成验证",
+            "special_characteristic": "关键特性（演示）",
+            "notes": "设计原因与制造原因分别评审；供应商工艺变化不自动构成设计缺陷。"
+          }
+        ],
+        "reason": "潍柴发布C02设计更改：圆角R3.0→R3.5 mm，复核配合和油孔边界；供应商更新刀具、滚压轮和测量程序，按新图样再认可。",
+        "basis": "REP-QC-001-SUPPLIER",
+        "approval": "本地演示草案；企业批准未发生",
+        "case_scoped": true
+      },
+      {
+        "document_uid": "LOCAL-QC-001-PFMEA-SUP-A-V2",
+        "scope": "PFMEA",
+        "owner": "齐鲁精锻（虚构）",
+        "before_uid": "PFMEA-SUP-A-V1",
+        "after_uid": "PFMEA-SUP-A-V2",
+        "status": "draft",
+        "changes": [
+          {
+            "field": "prevention",
+            "before": "作业指导书、首件确认、设备点检",
+            "after": "新图样刀具防错",
+            "characteristic": "圆角疲劳开裂"
+          },
+          {
+            "field": "detection_control",
+            "before": "首末件测量、每批抽检及离线巡检",
+            "after": "逐件圆角测量与新刀具首件",
+            "characteristic": "圆角疲劳开裂"
+          },
+          {
+            "field": "occurrence",
+            "before": 5,
+            "after": 3,
+            "characteristic": "圆角疲劳开裂"
+          },
+          {
+            "field": "detection",
+            "before": 6,
+            "after": 3,
+            "characteristic": "圆角疲劳开裂"
+          },
+          {
+            "field": "rpn",
+            "before": 270,
+            "after": 81,
+            "characteristic": "圆角疲劳开裂"
+          },
+          {
+            "field": "evidence_basis",
+            "before": "原演示基线；未取得降分证据的条目保留原评分",
+            "after": "QC-001",
+            "characteristic": "圆角疲劳开裂"
+          }
+        ],
+        "before": [
+          {
+            "risk_uid": "PFMEA-SUP-A-V1-R01",
+            "revision_uid": "PFMEA-SUP-A-V1",
+            "scope": "PFMEA",
+            "owner": "齐鲁精锻（虚构）",
+            "site_uid": "SUP-A-SITE-01",
+            "design_uid": "DES-CRK-C01",
+            "function": "OP40 圆角精车 / 滚压",
+            "characteristic": "圆角半径与残余压应力",
+            "failure_mode": "圆角疲劳开裂",
+            "effect": "曲轴断裂、发动机失去动力",
+            "cause": "圆角尺寸或滚压残余压应力不足",
+            "severity": 9,
+            "occurrence": 5,
+            "detection": 6,
+            "rpn": 270,
+            "action_priority": "需优先评审",
+            "priority_note": "演示评审标签，不是AIAG-VDA官方AP查表结果；RPN仅辅助，严重度不因检测增强而降低。",
+            "prevention": "作业指导书、首件确认、设备点检",
+            "detection_control": "首末件测量、每批抽检及离线巡检",
+            "evidence_basis": "原演示基线；未取得降分证据的条目保留原评分",
+            "special_characteristic": "关键特性（演示）",
+            "notes": "设计原因与制造原因分别评审；供应商工艺变化不自动构成设计缺陷。"
+          }
+        ],
+        "after": [
+          {
+            "risk_uid": "PFMEA-SUP-A-V2-R01",
+            "revision_uid": "PFMEA-SUP-A-V2",
+            "scope": "PFMEA",
+            "owner": "齐鲁精锻（虚构）",
+            "site_uid": "SUP-A-SITE-01",
+            "design_uid": "DES-CRK-C02",
+            "function": "OP40 圆角精车 / 滚压",
+            "characteristic": "圆角半径与残余压应力",
+            "failure_mode": "圆角疲劳开裂",
+            "effect": "曲轴断裂、发动机失去动力",
+            "cause": "圆角尺寸或滚压残余压应力不足",
+            "severity": 9,
+            "occurrence": 3,
+            "detection": 3,
+            "rpn": 81,
+            "action_priority": "措施后待持续监控",
+            "priority_note": "演示评审标签，不是AIAG-VDA官方AP查表结果；RPN仅辅助，严重度不因检测增强而降低。",
+            "prevention": "新图样刀具防错",
+            "detection_control": "逐件圆角测量与新刀具首件",
+            "evidence_basis": "QC-001",
+            "special_characteristic": "关键特性（演示）",
+            "notes": "设计原因与制造原因分别评审；供应商工艺变化不自动构成设计缺陷。"
+          }
+        ],
+        "reason": "潍柴发布C02设计更改：圆角R3.0→R3.5 mm，复核配合和油孔边界；供应商更新刀具、滚压轮和测量程序，按新图样再认可。",
+        "basis": "REP-QC-001-SUPPLIER",
+        "approval": "本地演示草案；企业批准未发生",
+        "case_scoped": true
+      },
+      {
+        "document_uid": "LOCAL-QC-001-CP-SUP-A-V2",
+        "scope": "CP",
+        "owner": "齐鲁精锻（虚构）",
+        "before_uid": "CP-SUP-A-V1",
+        "after_uid": "CP-SUP-A-V2",
+        "status": "draft",
+        "changes": [
+          {
+            "field": "specification",
+            "before": "R3.0±0.1 mm；残余应力-550至-350 MPa",
+            "after": "R3.5±0.1 mm；残余应力-550至-350 MPa",
+            "characteristic": "圆角半径与残余压应力"
+          },
+          {
+            "field": "method",
+            "before": "首末件三坐标 / 每批抽检",
+            "after": "逐件圆角测量+逐件压力曲线联锁",
+            "characteristic": "圆角半径与残余压应力"
+          },
+          {
+            "field": "frequency",
+            "before": "首末件+每批2件",
+            "after": "100%实物",
+            "characteristic": "圆角半径与残余压应力"
+          },
+          {
+            "field": "record",
+            "before": "批次检验记录",
+            "after": "逐件序列号+炉批+程序版本+测量/曲线文件",
+            "characteristic": "圆角半径与残余压应力"
+          },
+          {
+            "field": "reaction_plan",
+            "before": "暂停出货、隔离本批、复检及质量评审",
+            "after": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复",
+            "characteristic": "圆角半径与残余压应力"
+          }
+        ],
+        "before": [
+          {
+            "control_uid": "CP-SUP-A-V1-C01",
+            "revision_uid": "CP-SUP-A-V1",
+            "site_uid": "SUP-A-SITE-01",
+            "owner": "齐鲁精锻（虚构）",
+            "design_uid": "DES-CRK-C01",
+            "operation": "OP40 圆角精车 / 滚压",
+            "characteristic": "圆角半径与残余压应力",
+            "specification": "R3.0±0.1 mm；残余应力-550至-350 MPa",
+            "method": "首末件三坐标 / 每批抽检",
+            "frequency": "首末件+每批2件",
+            "sample_size": 2,
+            "record": "批次检验记录",
+            "reaction_plan": "暂停出货、隔离本批、复检及质量评审",
+            "equipment": "DEMO-CMM / DEMO-XRD / DEMO-UT",
+            "msa": "演示量具重复性与再现性报告MSA-2026-06；实际方法须现场确认",
+            "linked_pfmea": "PFMEA-SUP-A-V1-R01",
+            "change_reason": "历史基线"
+          }
+        ],
+        "after": [
+          {
+            "control_uid": "CP-SUP-A-V2-C01",
+            "revision_uid": "CP-SUP-A-V2",
+            "site_uid": "SUP-A-SITE-01",
+            "owner": "齐鲁精锻（虚构）",
+            "design_uid": "DES-CRK-C02",
+            "operation": "OP40 圆角精车 / 滚压",
+            "characteristic": "圆角半径与残余压应力",
+            "specification": "R3.5±0.1 mm；残余应力-550至-350 MPa",
+            "method": "逐件圆角测量+逐件压力曲线联锁",
+            "frequency": "100%实物",
+            "sample_size": 2,
+            "record": "逐件序列号+炉批+程序版本+测量/曲线文件",
+            "reaction_plan": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复",
+            "equipment": "DEMO-CMM / DEMO-XRD / DEMO-UT",
+            "msa": "演示量具重复性与再现性报告MSA-2026-06；实际方法须现场确认",
+            "linked_pfmea": "PFMEA-SUP-A-V2-R01",
+            "change_reason": "QC-001/002/003证据支持的措施，其他项保留原控制"
+          }
+        ],
+        "reason": "潍柴发布C02设计更改：圆角R3.0→R3.5 mm，复核配合和油孔边界；供应商更新刀具、滚压轮和测量程序，按新图样再认可。",
+        "basis": "REP-QC-001-SUPPLIER",
+        "approval": "本地演示草案；企业批准未发生",
+        "case_scoped": true
+      },
+      {
+        "document_uid": "LOCAL-QC-001-CP-WEICHAI-V2",
+        "scope": "CP",
+        "owner": "潍柴研发/进厂质量",
+        "before_uid": "CP-WEICHAI-V1",
+        "after_uid": "CP-WEICHAI-V2",
+        "status": "draft",
+        "changes": [
+          {
+            "field": "specification",
+            "before": "R3.0±0.1 mm；残余应力-550至-350 MPa",
+            "after": "R3.5±0.1 mm；残余应力-550至-350 MPa",
+            "characteristic": "圆角半径与残余压应力"
+          },
+          {
+            "field": "method",
+            "before": "首末件三坐标 / 每批抽检",
+            "after": "逐批文件核对+风险批加严复检",
+            "characteristic": "圆角半径与残余压应力"
+          },
+          {
+            "field": "frequency",
+            "before": "首末件+每批2件",
+            "after": "逐批+异常批加严",
+            "characteristic": "圆角半径与残余压应力"
+          },
+          {
+            "field": "record",
+            "before": "批次检验记录",
+            "after": "逐件序列号+炉批+程序版本+测量/曲线文件",
+            "characteristic": "圆角半径与残余压应力"
+          },
+          {
+            "field": "reaction_plan",
+            "before": "暂停出货、隔离本批、复检及质量评审",
+            "after": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复",
+            "characteristic": "圆角半径与残余压应力"
+          }
+        ],
+        "before": [
+          {
+            "control_uid": "CP-WEICHAI-V1-C01",
+            "revision_uid": "CP-WEICHAI-V1",
+            "site_uid": null,
+            "owner": "潍柴进厂质量（演示角色）",
+            "design_uid": "DES-CRK-C01",
+            "operation": "进厂文件及风险检验",
+            "characteristic": "圆角半径与残余压应力",
+            "specification": "R3.0±0.1 mm；残余应力-550至-350 MPa",
+            "method": "首末件三坐标 / 每批抽检",
+            "frequency": "首末件+每批2件",
+            "sample_size": 2,
+            "record": "批次检验记录",
+            "reaction_plan": "暂停出货、隔离本批、复检及质量评审",
+            "equipment": "DEMO-CMM / DEMO-XRD / DEMO-UT",
+            "msa": "演示量具重复性与再现性报告MSA-2026-06；实际方法须现场确认",
+            "linked_pfmea": null,
+            "change_reason": "历史基线"
+          }
+        ],
+        "after": [
+          {
+            "control_uid": "CP-WEICHAI-V2-C01",
+            "revision_uid": "CP-WEICHAI-V2",
+            "site_uid": null,
+            "owner": "潍柴进厂质量（演示角色）",
+            "design_uid": "DES-CRK-C02",
+            "operation": "进厂文件及风险检验",
+            "characteristic": "圆角半径与残余压应力",
+            "specification": "R3.5±0.1 mm；残余应力-550至-350 MPa",
+            "method": "逐批文件核对+风险批加严复检",
+            "frequency": "逐批+异常批加严",
+            "sample_size": 2,
+            "record": "逐件序列号+炉批+程序版本+测量/曲线文件",
+            "reaction_plan": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复",
+            "equipment": "DEMO-CMM / DEMO-XRD / DEMO-UT",
+            "msa": "演示量具重复性与再现性报告MSA-2026-06；实际方法须现场确认",
+            "linked_pfmea": null,
+            "change_reason": "QC-001/002/003证据支持的措施，其他项保留原控制"
+          }
+        ],
+        "reason": "潍柴发布C02设计更改：圆角R3.0→R3.5 mm，复核配合和油孔边界；供应商更新刀具、滚压轮和测量程序，按新图样再认可。",
+        "basis": "REP-QC-001-SUPPLIER",
+        "approval": "本地演示草案；企业批准未发生",
+        "case_scoped": true
+      },
+      {
+        "document_uid": "LOCAL-QC-001-PROCESS-V2",
+        "scope": "PROCESS",
+        "owner": "齐鲁精锻（虚构）",
+        "before_uid": "PROCESS-SUP-A-V1",
+        "after_uid": "PROCESS-SUP-A-V2",
+        "status": "draft",
+        "before": {
+          "operation": "OP40 圆角精车 / 滚压",
+          "prevention": "作业指导书、首件确认、设备点检",
+          "detection": "首末件测量、每批抽检及离线巡检"
+        },
+        "after": {
+          "operation": "OP40 圆角精车 / 滚压",
+          "prevention": "新图样刀具防错",
+          "detection": "逐件圆角测量与新刀具首件",
+          "stop_rule": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复"
+        },
+        "changes": [
+          {
+            "field": "prevention",
+            "before": "作业指导书、首件确认、设备点检",
+            "after": "新图样刀具防错"
+          },
+          {
+            "field": "detection",
+            "before": "首末件测量、每批抽检及离线巡检",
+            "after": "逐件圆角测量与新刀具首件"
+          },
+          {
+            "field": "stop_rule",
+            "before": "未定义",
+            "after": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复"
+          }
+        ],
+        "reason": "由本案例措施和控制计划生成的本地工序/作业指导书草案；不声称为企业原始受控文件",
+        "basis": "ECN-QC-001",
+        "approval": "本地演示草案；企业批准未发生",
+        "case_scoped": true
+      },
+      {
+        "document_uid": "LOCAL-QC-001-WORK_INSTRUCTION-V2",
+        "scope": "WORK_INSTRUCTION",
+        "owner": "齐鲁精锻（虚构）",
+        "before_uid": "WORK_INSTRUCTION-SUP-A-V1",
+        "after_uid": "WORK_INSTRUCTION-SUP-A-V2",
+        "status": "draft",
+        "before": {
+          "instruction": "作业指导书、首件确认、设备点检",
+          "record": "批次记录",
+          "reaction_plan": "异常提交质量复核"
+        },
+        "after": {
+          "instruction": "潍柴发布C02设计更改：圆角R3.0→R3.5 mm，复核配合和油孔边界；供应商更新刀具、滚压轮和测量程序，按新图样再认可。",
+          "record": "逐件序列号+炉批+程序版本+测量/曲线文件",
+          "reaction_plan": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复",
+          "training": "现场培训与签收待企业执行"
+        },
+        "changes": [
+          {
+            "field": "instruction",
+            "before": "作业指导书、首件确认、设备点检",
+            "after": "潍柴发布C02设计更改：圆角R3.0→R3.5 mm，复核配合和油孔边界；供应商更新刀具、滚压轮和测量程序，按新图样再认可。"
+          },
+          {
+            "field": "record",
+            "before": "批次记录",
+            "after": "逐件序列号+炉批+程序版本+测量/曲线文件"
+          },
+          {
+            "field": "reaction_plan",
+            "before": "异常提交质量复核",
+            "after": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复"
+          },
+          {
+            "field": "training",
+            "before": "未定义",
+            "after": "现场培训与签收待企业执行"
+          }
+        ],
+        "reason": "由本案例措施和控制计划生成的本地工序/作业指导书草案；不声称为企业原始受控文件",
+        "basis": "ECN-QC-001",
+        "approval": "本地演示草案；企业批准未发生",
+        "case_scoped": true
+      }
+    ],
+    "status": "ready",
+    "failure": {
+      "failure_uid": "QC-001",
+      "name": "曲轴第4连杆颈圆角疲劳裂纹",
+      "part_uid": "CRK-SUP-A-01-001",
+      "engine_uid": "ENG-SUP-A-01-01",
+      "supplier_uid": "SUP-A",
+      "site_uid": "SUP-A-SITE-01",
+      "supplier_lot_uid": "LOT-SUP-A-01",
+      "design_uid": "DES-CRK-C01",
+      "failure_mode": "圆角疲劳开裂",
+      "detected_at": "2026-04-15T10:00:00+08:00",
+      "classification": "design",
+      "status": "示例根因已验证",
+      "hypothesis": "C01 圆角设计在本演示载荷谱下局部应力集中；实测圆角、硬度和材料均满足旧图样，不能归为供应商加工超差。",
+      "affected_scope": "仅本故障件及有炉批证据的隔离对象；不把反向关联全部计为故障",
+      "owner": "潍柴研发+供应商质量联合演示小组",
+      "supplier_name": "齐鲁精锻（虚构）",
+      "part_serial": "CRK-SUP-A-01-001"
+    },
+    "candidates": [],
+    "stages": [
+      {
+        "id": "identity",
+        "title": "识别故障与实物",
+        "status": "complete",
+        "summary": "CRK-SUP-A-01-001 / 齐鲁精锻（虚构）",
+        "details": [
+          "故障：曲轴第4连杆颈圆角疲劳裂纹",
+          "工厂：SUP-A-SITE-01；批次：LOT-SUP-A-01",
+          "故障时设计版本：DES-CRK-C01；发动机：ENG-SUP-A-01-01"
+        ],
+        "evidence": [
+          "CRK-SUP-A-01-001",
+          "LOT-SUP-A-01",
+          "ENG-SUP-A-01-01"
+        ]
+      },
+      {
+        "id": "evidence",
+        "title": "串联来源与证据",
+        "status": "complete",
+        "summary": "按精确故障键取回 6 份虚构报告与 4 条证据声明",
+        "details": [
+          "REP-QC-001-FATIGUE：研发疲劳断口与耐久拆检裂纹位置一致；三维测量圆角3.02 mm合格；有限元同一载荷下峰值430 MPa；C02改为3.5 mm后降至360 MPa。",
+          "REP-QC-001-ENDURANCE：研发疲劳断口与耐久拆检裂纹位置一致；三维测量圆角3.02 mm合格；有限元同一载荷下峰值430 MPa；C02改为3.5 mm后降至360 MPa。",
+          "REP-QC-001-TEARDOWN：研发疲劳断口与耐久拆检裂纹位置一致；三维测量圆角3.02 mm合格；有限元同一载荷下峰值430 MPa；C02改为3.5 mm后降至360 MPa。",
+          "REP-QC-001-SUPPLIER：研发疲劳断口与耐久拆检裂纹位置一致；三维测量圆角3.02 mm合格；有限元同一载荷下峰值430 MPa；C02改为3.5 mm后降至360 MPa。",
+          "只回放同一案例资料；发现于试车或拆机并不说明原因来自该工序。"
+        ],
+        "evidence": [
+          "REP-QC-001-FATIGUE",
+          "REP-QC-001-ENDURANCE",
+          "REP-QC-001-TEARDOWN",
+          "REP-QC-001-SUPPLIER",
+          "REP-QC-001-VERIFY-FATIGUE",
+          "REP-QC-001-VERIFY-TEARDOWN"
+        ]
+      },
+      {
+        "id": "containment",
+        "title": "范围追溯与遏制",
+        "status": "complete",
+        "summary": "形成隔离、停发与已装机复核建议；尚未执行现场动作",
+        "details": [
+          "冻结失效件与涉事炉批；已装机对象按身份逐台复核，不按候选边直接召回",
+          "仅本故障件及有炉批证据的隔离对象；不把反向关联全部计为故障",
+          "反向关联对象是待核查影响范围，不是已确认故障件数。"
+        ],
+        "evidence": [
+          "LOT-SUP-A-01"
+        ]
+      },
+      {
+        "id": "cause",
+        "title": "发生原因与流出原因",
+        "status": "complete",
+        "summary": "C01 圆角设计在本演示载荷谱下局部应力集中；实测圆角、硬度和材料均满足旧图样，不能归为供应商加工超差。",
+        "details": [
+          "发生原因：C01 圆角设计在本演示载荷谱下局部应力集中；实测圆角、硬度和材料均满足旧图样，不能归为供应商加工超差。",
+          "流出原因待单独验证：现有案例没有独立流出点认定，须补检测覆盖、测量系统和实际放行记录。",
+          "装配错位/安装身份已复核；尺寸、材料和工艺分别对照，排除项有独立试验记录"
+        ],
+        "evidence": [
+          "RC-QC-001"
+        ]
+      },
+      {
+        "id": "action",
+        "title": "永久措施与风险评审",
+        "status": "complete",
+        "summary": "潍柴发布C02设计更改：圆角R3.0→R3.5 mm，复核配合和油孔边界；供应商更新刀具、滚压轮和测量程序，按新图样再认可。",
+        "details": [
+          "责任：潍柴研发+齐鲁精锻（虚构）",
+          "分别评估发生原因与流出机制；加检不能代替工艺根因纠正。",
+          "更改图样或工艺后复核关键特性、加工能力、测量能力和新风险。"
+        ],
+        "evidence": [
+          "ECN-QC-001"
+        ]
+      },
+      {
+        "id": "documents",
+        "title": "工序与受控文件修订",
+        "status": "complete",
+        "summary": "生成 6 份本地修订草案，覆盖工序、PFMEA、控制计划与作业指导书",
+        "details": [
+          "DFMEA / 潍柴研发/进厂质量：DFMEA-WEICHAI-V1 → DFMEA-WEICHAI-V2，6 处变更",
+          "PFMEA / 齐鲁精锻（虚构）：PFMEA-SUP-A-V1 → PFMEA-SUP-A-V2，6 处变更",
+          "CP / 齐鲁精锻（虚构）：CP-SUP-A-V1 → CP-SUP-A-V2，5 处变更",
+          "CP / 潍柴研发/进厂质量：CP-WEICHAI-V1 → CP-WEICHAI-V2，5 处变更",
+          "PROCESS / 齐鲁精锻（虚构）：PROCESS-SUP-A-V1 → PROCESS-SUP-A-V2，3 处变更",
+          "WORK_INSTRUCTION / 齐鲁精锻（虚构）：WORK_INSTRUCTION-SUP-A-V1 → WORK_INSTRUCTION-SUP-A-V2，4 处变更",
+          "严重度S保持；制造原因不会自动改变设计参数或借用其他案例的O/D降分。",
+          "PROCESS和WORK_INSTRUCTION为本地生成草案，企业原始文件及审批尚未接入。"
+        ],
+        "evidence": [
+          "LOCAL-QC-001-DFMEA-WEICHAI-V2",
+          "LOCAL-QC-001-PFMEA-SUP-A-V2",
+          "LOCAL-QC-001-CP-SUP-A-V2",
+          "LOCAL-QC-001-CP-WEICHAI-V2",
+          "LOCAL-QC-001-PROCESS-V2",
+          "LOCAL-QC-001-WORK_INSTRUCTION-V2"
+        ]
+      },
+      {
+        "id": "execution",
+        "title": "本地沙箱执行与读回",
+        "status": "pending",
+        "summary": "等待本地沙箱应用：写入前后版本并核对文件哈希",
+        "details": [
+          "将只在 output/quality-workflow-sandbox 内写入演示文件。",
+          "现场工序、MES参数与企业受控文件没有被修改；正式执行需企业写接口、责任人审核及回执。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "verification",
+        "title": "独立样本效果验证",
+        "status": "complete",
+        "summary": "6件疲劳与3台耐久拆检独立样本达到演示终点，仅限既有样本范围",
+        "details": [
+          "REP-QC-001-VERIFY-FATIGUE：每个独立样本≥3000000次并完成终点检查；演示验证通过",
+          "REP-QC-001-VERIFY-TEARDOWN：每个独立样本≥1200h并完成终点检查；演示验证通过",
+          "这是既有报告回放，没有现场新试验；未完成的QC-008不借用其他案例结果关闭。",
+          "还需上线后的持续过程监控、复发检查与流出原因验证。"
+        ],
+        "evidence": [
+          "REP-QC-001-VERIFY-FATIGUE",
+          "REP-QC-001-VERIFY-TEARDOWN"
+        ]
+      },
+      {
+        "id": "closure",
+        "title": "本地回放完成与现场待办",
+        "status": "pending",
+        "summary": "演示证据满足本地回放条件，等待沙箱读回后记录完成；现场仍未闭环",
+        "details": [
+          "本地完成仅表示演示文件及既有样本证据已核对。",
+          "流出原因待单独验证：现有案例没有独立流出点认定，须补检测覆盖、测量系统和实际放行记录。",
+          "企业闭环仍要求正式批准、源端执行回执、培训签收和持续生产有效性验证。"
+        ],
+        "evidence": []
+      }
+    ],
+    "closure_eligible": true,
+    "production_closure_status": "blocked",
+    "sources": [
+      {
+        "title": "AIAG Automotive Core Tools",
+        "url": "https://www.aiag.org/quality/automotive-core-tools"
+      },
+      {
+        "title": "Quality-One Eight Disciplines (8D)",
+        "url": "https://quality-one.com/8d/"
+      }
+    ],
+    "root_cause": {
+      "root_cause_uid": "RC-QC-001",
+      "failure_uid": "QC-001",
+      "classification": "design",
+      "verified": true,
+      "description": "C01 圆角设计在本演示载荷谱下局部应力集中；实测圆角、硬度和材料均满足旧图样，不能归为供应商加工超差。",
+      "owner": "潍柴研发（设计）",
+      "verified_at": "2026-06-10",
+      "alternatives_excluded": "装配错位/安装身份已复核；尺寸、材料和工艺分别对照，排除项有独立试验记录"
+    },
+    "action": {
+      "action_uid": "ACT-QC-001",
+      "failure_uid": "QC-001",
+      "root_cause_uid": "RC-QC-001",
+      "name": "潍柴发布C02设计更改：圆角R3.0→R3.5 mm，复核配合和油孔边界；供应商更新刀具、滚压轮和测量程序，按新图样再认可。",
+      "owner": "潍柴研发+齐鲁精锻（虚构）",
+      "due_at": "2026-06-25",
+      "status": "演示验证后关闭",
+      "containment": "冻结失效件与涉事炉批；已装机对象按身份逐台复核，不按候选边直接召回",
+      "change_uid": "ECN-QC-001",
+      "design_from_uid": "DES-CRK-C01",
+      "design_to_uid": "DES-CRK-C02",
+      "effective_at": "2026-07-01",
+      "approval": "模拟研发/质量/工艺联合批准；不代表企业审批"
+    },
+    "verification_count": 2,
+    "receipt": null
+  },
+  "QC-002": {
+    "fictional": true,
+    "mode": "local-sandbox",
+    "notice": "虚构质量案例；执行仅修改独立本地沙箱文件。既有试验为演示证据回放，不代表现场工序执行、企业批准或生产闭环。",
+    "query": "QC-002",
+    "documents": [
+      {
+        "document_uid": "LOCAL-QC-002-DFMEA-WEICHAI-V2",
+        "scope": "DFMEA",
+        "owner": "潍柴研发/进厂质量",
+        "before_uid": "DFMEA-WEICHAI-V1",
+        "after_uid": "DFMEA-WEICHAI-V2",
+        "status": "draft",
+        "changes": [
+          {
+            "field": "interface_review",
+            "before": "原设计接口复核记录",
+            "after": "制造原因仅复核设计接口与技术要求；本地草案保留设计参数及S/O/D评分，不借用QC-001的设计验证降分。"
+          }
+        ],
+        "before": [
+          {
+            "risk_uid": "DFMEA-WEICHAI-V1-R01",
+            "revision_uid": "DFMEA-WEICHAI-V1",
+            "scope": "DFMEA",
+            "owner": "潍柴研发（演示角色）",
+            "site_uid": null,
+            "design_uid": "DES-CRK-C01",
+            "function": "传递扭矩并满足规定载荷谱寿命",
+            "characteristic": "圆角半径与残余压应力",
+            "failure_mode": "圆角疲劳开裂",
+            "effect": "曲轴断裂、发动机失去动力",
+            "cause": "承载圆角应力集中",
+            "severity": 9,
+            "occurrence": 5,
+            "detection": 6,
+            "rpn": 270,
+            "action_priority": "需优先评审",
+            "priority_note": "演示评审标签，不是AIAG-VDA官方AP查表结果；RPN仅辅助，严重度不因检测增强而降低。",
+            "prevention": "受控图样、仿真与设计评审",
+            "detection_control": "研发疲劳及发动机耐久试验",
+            "evidence_basis": "原演示基线；未取得降分证据的条目保留原评分",
+            "special_characteristic": "关键特性（演示）",
+            "notes": "设计原因与制造原因分别评审；供应商工艺变化不自动构成设计缺陷。"
+          }
+        ],
+        "after": [
+          {
+            "risk_uid": "DFMEA-WEICHAI-V1-R01",
+            "revision_uid": "DFMEA-WEICHAI-V2",
+            "scope": "DFMEA",
+            "owner": "潍柴研发（演示角色）",
+            "site_uid": null,
+            "design_uid": "DES-CRK-C01",
+            "function": "传递扭矩并满足规定载荷谱寿命",
+            "characteristic": "圆角半径与残余压应力",
+            "failure_mode": "圆角疲劳开裂",
+            "effect": "曲轴断裂、发动机失去动力",
+            "cause": "承载圆角应力集中",
+            "severity": 9,
+            "occurrence": 5,
+            "detection": 6,
+            "rpn": 270,
+            "action_priority": "需优先评审",
+            "priority_note": "演示评审标签，不是AIAG-VDA官方AP查表结果；RPN仅辅助，严重度不因检测增强而降低。",
+            "prevention": "受控图样、仿真与设计评审",
+            "detection_control": "研发疲劳及发动机耐久试验",
+            "evidence_basis": "原演示基线；未取得降分证据的条目保留原评分",
+            "special_characteristic": "关键特性（演示）",
+            "notes": "制造原因仅复核设计接口与技术要求；本地草案保留设计参数及S/O/D评分，不借用QC-001的设计验证降分。"
+          }
+        ],
+        "reason": "供应商更换传感器、互校压力通道，增加低压联锁和逐件曲线留存；潍柴明确残余应力接口要求并核查供应商过程能力。",
+        "basis": "REP-QC-002-SUPPLIER",
+        "approval": "本地演示草案；企业批准未发生",
+        "case_scoped": true
+      },
+      {
+        "document_uid": "LOCAL-QC-002-PFMEA-SUP-B-V2",
+        "scope": "PFMEA",
+        "owner": "鲁东精工（虚构）",
+        "before_uid": "PFMEA-SUP-B-V1",
+        "after_uid": "PFMEA-SUP-B-V2",
+        "status": "draft",
+        "changes": [
+          {
+            "field": "prevention",
+            "before": "作业指导书、首件确认、设备点检",
+            "after": "双通道压力互校与低压联锁",
+            "characteristic": "圆角疲劳开裂"
+          },
+          {
+            "field": "detection_control",
+            "before": "首末件测量、每批抽检及离线巡检",
+            "after": "逐件压力曲线+每批残余应力验证",
+            "characteristic": "圆角疲劳开裂"
+          },
+          {
+            "field": "occurrence",
+            "before": 5,
+            "after": 3,
+            "characteristic": "圆角疲劳开裂"
+          },
+          {
+            "field": "detection",
+            "before": 6,
+            "after": 3,
+            "characteristic": "圆角疲劳开裂"
+          },
+          {
+            "field": "rpn",
+            "before": 270,
+            "after": 81,
+            "characteristic": "圆角疲劳开裂"
+          },
+          {
+            "field": "evidence_basis",
+            "before": "原演示基线；未取得降分证据的条目保留原评分",
+            "after": "QC-002",
+            "characteristic": "圆角疲劳开裂"
+          }
+        ],
+        "before": [
+          {
+            "risk_uid": "PFMEA-SUP-B-V1-R01",
+            "revision_uid": "PFMEA-SUP-B-V1",
+            "scope": "PFMEA",
+            "owner": "鲁东精工（虚构）",
+            "site_uid": "SUP-B-SITE-01",
+            "design_uid": "DES-CRK-C01",
+            "function": "OP40 圆角精车 / 滚压",
+            "characteristic": "圆角半径与残余压应力",
+            "failure_mode": "圆角疲劳开裂",
+            "effect": "曲轴断裂、发动机失去动力",
+            "cause": "圆角尺寸或滚压残余压应力不足",
+            "severity": 9,
+            "occurrence": 5,
+            "detection": 6,
+            "rpn": 270,
+            "action_priority": "需优先评审",
+            "priority_note": "演示评审标签，不是AIAG-VDA官方AP查表结果；RPN仅辅助，严重度不因检测增强而降低。",
+            "prevention": "作业指导书、首件确认、设备点检",
+            "detection_control": "首末件测量、每批抽检及离线巡检",
+            "evidence_basis": "原演示基线；未取得降分证据的条目保留原评分",
+            "special_characteristic": "关键特性（演示）",
+            "notes": "设计原因与制造原因分别评审；供应商工艺变化不自动构成设计缺陷。"
+          }
+        ],
+        "after": [
+          {
+            "risk_uid": "PFMEA-SUP-B-V2-R01",
+            "revision_uid": "PFMEA-SUP-B-V2",
+            "scope": "PFMEA",
+            "owner": "鲁东精工（虚构）",
+            "site_uid": "SUP-B-SITE-01",
+            "design_uid": "DES-CRK-C02",
+            "function": "OP40 圆角精车 / 滚压",
+            "characteristic": "圆角半径与残余压应力",
+            "failure_mode": "圆角疲劳开裂",
+            "effect": "曲轴断裂、发动机失去动力",
+            "cause": "圆角尺寸或滚压残余压应力不足",
+            "severity": 9,
+            "occurrence": 3,
+            "detection": 3,
+            "rpn": 81,
+            "action_priority": "措施后待持续监控",
+            "priority_note": "演示评审标签，不是AIAG-VDA官方AP查表结果；RPN仅辅助，严重度不因检测增强而降低。",
+            "prevention": "双通道压力互校与低压联锁",
+            "detection_control": "逐件压力曲线+每批残余应力验证",
+            "evidence_basis": "QC-002",
+            "special_characteristic": "关键特性（演示）",
+            "notes": "设计原因与制造原因分别评审；供应商工艺变化不自动构成设计缺陷。"
+          }
+        ],
+        "reason": "供应商更换传感器、互校压力通道，增加低压联锁和逐件曲线留存；潍柴明确残余应力接口要求并核查供应商过程能力。",
+        "basis": "REP-QC-002-SUPPLIER",
+        "approval": "本地演示草案；企业批准未发生",
+        "case_scoped": true
+      },
+      {
+        "document_uid": "LOCAL-QC-002-CP-SUP-B-V2",
+        "scope": "CP",
+        "owner": "鲁东精工（虚构）",
+        "before_uid": "CP-SUP-B-V1",
+        "after_uid": "CP-SUP-B-V2",
+        "status": "draft",
+        "changes": [
+          {
+            "field": "specification",
+            "before": "R3.0±0.1 mm；残余应力-550至-350 MPa",
+            "after": "R3.5±0.1 mm；残余应力-550至-350 MPa",
+            "characteristic": "圆角半径与残余压应力"
+          },
+          {
+            "field": "method",
+            "before": "首末件三坐标 / 每批抽检",
+            "after": "逐件圆角测量+逐件压力曲线联锁",
+            "characteristic": "圆角半径与残余压应力"
+          },
+          {
+            "field": "frequency",
+            "before": "首末件+每批2件",
+            "after": "100%过程记录；每批6件残余应力",
+            "characteristic": "圆角半径与残余压应力"
+          },
+          {
+            "field": "sample_size",
+            "before": 2,
+            "after": 6,
+            "characteristic": "圆角半径与残余压应力"
+          },
+          {
+            "field": "record",
+            "before": "批次检验记录",
+            "after": "逐件序列号+炉批+程序版本+测量/曲线文件",
+            "characteristic": "圆角半径与残余压应力"
+          },
+          {
+            "field": "reaction_plan",
+            "before": "暂停出货、隔离本批、复检及质量评审",
+            "after": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复",
+            "characteristic": "圆角半径与残余压应力"
+          }
+        ],
+        "before": [
+          {
+            "control_uid": "CP-SUP-B-V1-C01",
+            "revision_uid": "CP-SUP-B-V1",
+            "site_uid": "SUP-B-SITE-01",
+            "owner": "鲁东精工（虚构）",
+            "design_uid": "DES-CRK-C01",
+            "operation": "OP40 圆角精车 / 滚压",
+            "characteristic": "圆角半径与残余压应力",
+            "specification": "R3.0±0.1 mm；残余应力-550至-350 MPa",
+            "method": "首末件三坐标 / 每批抽检",
+            "frequency": "首末件+每批2件",
+            "sample_size": 2,
+            "record": "批次检验记录",
+            "reaction_plan": "暂停出货、隔离本批、复检及质量评审",
+            "equipment": "DEMO-CMM / DEMO-XRD / DEMO-UT",
+            "msa": "演示量具重复性与再现性报告MSA-2026-06；实际方法须现场确认",
+            "linked_pfmea": "PFMEA-SUP-B-V1-R01",
+            "change_reason": "历史基线"
+          }
+        ],
+        "after": [
+          {
+            "control_uid": "CP-SUP-B-V2-C01",
+            "revision_uid": "CP-SUP-B-V2",
+            "site_uid": "SUP-B-SITE-01",
+            "owner": "鲁东精工（虚构）",
+            "design_uid": "DES-CRK-C02",
+            "operation": "OP40 圆角精车 / 滚压",
+            "characteristic": "圆角半径与残余压应力",
+            "specification": "R3.5±0.1 mm；残余应力-550至-350 MPa",
+            "method": "逐件圆角测量+逐件压力曲线联锁",
+            "frequency": "100%过程记录；每批6件残余应力",
+            "sample_size": 6,
+            "record": "逐件序列号+炉批+程序版本+测量/曲线文件",
+            "reaction_plan": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复",
+            "equipment": "DEMO-CMM / DEMO-XRD / DEMO-UT",
+            "msa": "演示量具重复性与再现性报告MSA-2026-06；实际方法须现场确认",
+            "linked_pfmea": "PFMEA-SUP-B-V2-R01",
+            "change_reason": "QC-001/002/003证据支持的措施，其他项保留原控制"
+          }
+        ],
+        "reason": "供应商更换传感器、互校压力通道，增加低压联锁和逐件曲线留存；潍柴明确残余应力接口要求并核查供应商过程能力。",
+        "basis": "REP-QC-002-SUPPLIER",
+        "approval": "本地演示草案；企业批准未发生",
+        "case_scoped": true
+      },
+      {
+        "document_uid": "LOCAL-QC-002-CP-WEICHAI-V2",
+        "scope": "CP",
+        "owner": "潍柴研发/进厂质量",
+        "before_uid": "CP-WEICHAI-V1",
+        "after_uid": "CP-WEICHAI-V2",
+        "status": "draft",
+        "changes": [
+          {
+            "field": "specification",
+            "before": "R3.0±0.1 mm；残余应力-550至-350 MPa",
+            "after": "R3.5±0.1 mm；残余应力-550至-350 MPa",
+            "characteristic": "圆角半径与残余压应力"
+          },
+          {
+            "field": "method",
+            "before": "首末件三坐标 / 每批抽检",
+            "after": "逐批文件核对+风险批加严复检",
+            "characteristic": "圆角半径与残余压应力"
+          },
+          {
+            "field": "frequency",
+            "before": "首末件+每批2件",
+            "after": "逐批+异常批加严",
+            "characteristic": "圆角半径与残余压应力"
+          },
+          {
+            "field": "record",
+            "before": "批次检验记录",
+            "after": "逐件序列号+炉批+程序版本+测量/曲线文件",
+            "characteristic": "圆角半径与残余压应力"
+          },
+          {
+            "field": "reaction_plan",
+            "before": "暂停出货、隔离本批、复检及质量评审",
+            "after": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复",
+            "characteristic": "圆角半径与残余压应力"
+          }
+        ],
+        "before": [
+          {
+            "control_uid": "CP-WEICHAI-V1-C01",
+            "revision_uid": "CP-WEICHAI-V1",
+            "site_uid": null,
+            "owner": "潍柴进厂质量（演示角色）",
+            "design_uid": "DES-CRK-C01",
+            "operation": "进厂文件及风险检验",
+            "characteristic": "圆角半径与残余压应力",
+            "specification": "R3.0±0.1 mm；残余应力-550至-350 MPa",
+            "method": "首末件三坐标 / 每批抽检",
+            "frequency": "首末件+每批2件",
+            "sample_size": 2,
+            "record": "批次检验记录",
+            "reaction_plan": "暂停出货、隔离本批、复检及质量评审",
+            "equipment": "DEMO-CMM / DEMO-XRD / DEMO-UT",
+            "msa": "演示量具重复性与再现性报告MSA-2026-06；实际方法须现场确认",
+            "linked_pfmea": null,
+            "change_reason": "历史基线"
+          }
+        ],
+        "after": [
+          {
+            "control_uid": "CP-WEICHAI-V2-C01",
+            "revision_uid": "CP-WEICHAI-V2",
+            "site_uid": null,
+            "owner": "潍柴进厂质量（演示角色）",
+            "design_uid": "DES-CRK-C02",
+            "operation": "进厂文件及风险检验",
+            "characteristic": "圆角半径与残余压应力",
+            "specification": "R3.5±0.1 mm；残余应力-550至-350 MPa",
+            "method": "逐批文件核对+风险批加严复检",
+            "frequency": "逐批+异常批加严",
+            "sample_size": 2,
+            "record": "逐件序列号+炉批+程序版本+测量/曲线文件",
+            "reaction_plan": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复",
+            "equipment": "DEMO-CMM / DEMO-XRD / DEMO-UT",
+            "msa": "演示量具重复性与再现性报告MSA-2026-06；实际方法须现场确认",
+            "linked_pfmea": null,
+            "change_reason": "QC-001/002/003证据支持的措施，其他项保留原控制"
+          }
+        ],
+        "reason": "供应商更换传感器、互校压力通道，增加低压联锁和逐件曲线留存；潍柴明确残余应力接口要求并核查供应商过程能力。",
+        "basis": "REP-QC-002-SUPPLIER",
+        "approval": "本地演示草案；企业批准未发生",
+        "case_scoped": true
+      },
+      {
+        "document_uid": "LOCAL-QC-002-PROCESS-V2",
+        "scope": "PROCESS",
+        "owner": "鲁东精工（虚构）",
+        "before_uid": "PROCESS-SUP-B-V1",
+        "after_uid": "PROCESS-SUP-B-V2",
+        "status": "draft",
+        "before": {
+          "operation": "OP40 圆角精车 / 滚压",
+          "prevention": "作业指导书、首件确认、设备点检",
+          "detection": "首末件测量、每批抽检及离线巡检"
+        },
+        "after": {
+          "operation": "OP40 圆角精车 / 滚压",
+          "prevention": "双通道压力互校与低压联锁",
+          "detection": "逐件压力曲线+每批残余应力验证",
+          "stop_rule": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复"
+        },
+        "changes": [
+          {
+            "field": "prevention",
+            "before": "作业指导书、首件确认、设备点检",
+            "after": "双通道压力互校与低压联锁"
+          },
+          {
+            "field": "detection",
+            "before": "首末件测量、每批抽检及离线巡检",
+            "after": "逐件压力曲线+每批残余应力验证"
+          },
+          {
+            "field": "stop_rule",
+            "before": "未定义",
+            "after": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复"
+          }
+        ],
+        "reason": "由本案例措施和控制计划生成的本地工序/作业指导书草案；不声称为企业原始受控文件",
+        "basis": "ECN-QC-002",
+        "approval": "本地演示草案；企业批准未发生",
+        "case_scoped": true
+      },
+      {
+        "document_uid": "LOCAL-QC-002-WORK_INSTRUCTION-V2",
+        "scope": "WORK_INSTRUCTION",
+        "owner": "鲁东精工（虚构）",
+        "before_uid": "WORK_INSTRUCTION-SUP-B-V1",
+        "after_uid": "WORK_INSTRUCTION-SUP-B-V2",
+        "status": "draft",
+        "before": {
+          "instruction": "作业指导书、首件确认、设备点检",
+          "record": "批次记录",
+          "reaction_plan": "异常提交质量复核"
+        },
+        "after": {
+          "instruction": "供应商更换传感器、互校压力通道，增加低压联锁和逐件曲线留存；潍柴明确残余应力接口要求并核查供应商过程能力。",
+          "record": "逐件序列号+炉批+程序版本+测量/曲线文件",
+          "reaction_plan": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复",
+          "training": "现场培训与签收待企业执行"
+        },
+        "changes": [
+          {
+            "field": "instruction",
+            "before": "作业指导书、首件确认、设备点检",
+            "after": "供应商更换传感器、互校压力通道，增加低压联锁和逐件曲线留存；潍柴明确残余应力接口要求并核查供应商过程能力。"
+          },
+          {
+            "field": "record",
+            "before": "批次记录",
+            "after": "逐件序列号+炉批+程序版本+测量/曲线文件"
+          },
+          {
+            "field": "reaction_plan",
+            "before": "异常提交质量复核",
+            "after": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复"
+          },
+          {
+            "field": "training",
+            "before": "未定义",
+            "after": "现场培训与签收待企业执行"
+          }
+        ],
+        "reason": "由本案例措施和控制计划生成的本地工序/作业指导书草案；不声称为企业原始受控文件",
+        "basis": "ECN-QC-002",
+        "approval": "本地演示草案；企业批准未发生",
+        "case_scoped": true
+      }
+    ],
+    "status": "ready",
+    "failure": {
+      "failure_uid": "QC-002",
+      "name": "滚压不足导致曲轴圆角早期疲劳",
+      "part_uid": "CRK-SUP-B-01-001",
+      "engine_uid": "ENG-SUP-B-01-01",
+      "supplier_uid": "SUP-B",
+      "site_uid": "SUP-B-SITE-01",
+      "supplier_lot_uid": "LOT-SUP-B-01",
+      "design_uid": "DES-CRK-C01",
+      "failure_mode": "圆角疲劳开裂",
+      "detected_at": "2026-04-15T10:00:00+08:00",
+      "classification": "process",
+      "status": "示例根因已验证",
+      "hypothesis": "供应商滚压设备压力传感器漂移，过程实际压力65 MPa低于演示工艺85–95 MPa；残余压应力不足，尺寸符合图样。",
+      "affected_scope": "仅本故障件及有炉批证据的隔离对象；不把反向关联全部计为故障",
+      "owner": "潍柴研发+供应商质量联合演示小组",
+      "supplier_name": "鲁东精工（虚构）",
+      "part_serial": "CRK-SUP-B-01-001"
+    },
+    "candidates": [],
+    "stages": [
+      {
+        "id": "identity",
+        "title": "识别故障与实物",
+        "status": "complete",
+        "summary": "CRK-SUP-B-01-001 / 鲁东精工（虚构）",
+        "details": [
+          "故障：滚压不足导致曲轴圆角早期疲劳",
+          "工厂：SUP-B-SITE-01；批次：LOT-SUP-B-01",
+          "故障时设计版本：DES-CRK-C01；发动机：ENG-SUP-B-01-01"
+        ],
+        "evidence": [
+          "CRK-SUP-B-01-001",
+          "LOT-SUP-B-01",
+          "ENG-SUP-B-01-01"
+        ]
+      },
+      {
+        "id": "evidence",
+        "title": "串联来源与证据",
+        "status": "complete",
+        "summary": "按精确故障键取回 6 份虚构报告与 4 条证据声明",
+        "details": [
+          "REP-QC-002-FATIGUE：失效件残余应力-190 MPa，要求-550至-350 MPa；设备日志与校准偏差相互印证；同炉批材料和热处理合格。",
+          "REP-QC-002-ENDURANCE：失效件残余应力-190 MPa，要求-550至-350 MPa；设备日志与校准偏差相互印证；同炉批材料和热处理合格。",
+          "REP-QC-002-TEARDOWN：失效件残余应力-190 MPa，要求-550至-350 MPa；设备日志与校准偏差相互印证；同炉批材料和热处理合格。",
+          "REP-QC-002-SUPPLIER：失效件残余应力-190 MPa，要求-550至-350 MPa；设备日志与校准偏差相互印证；同炉批材料和热处理合格。",
+          "只回放同一案例资料；发现于试车或拆机并不说明原因来自该工序。"
+        ],
+        "evidence": [
+          "REP-QC-002-FATIGUE",
+          "REP-QC-002-ENDURANCE",
+          "REP-QC-002-TEARDOWN",
+          "REP-QC-002-SUPPLIER",
+          "REP-QC-002-VERIFY-FATIGUE",
+          "REP-QC-002-VERIFY-TEARDOWN"
+        ]
+      },
+      {
+        "id": "containment",
+        "title": "范围追溯与遏制",
+        "status": "complete",
+        "summary": "形成隔离、停发与已装机复核建议；尚未执行现场动作",
+        "details": [
+          "冻结失效件与涉事炉批；已装机对象按身份逐台复核，不按候选边直接召回",
+          "仅本故障件及有炉批证据的隔离对象；不把反向关联全部计为故障",
+          "反向关联对象是待核查影响范围，不是已确认故障件数。"
+        ],
+        "evidence": [
+          "LOT-SUP-B-01"
+        ]
+      },
+      {
+        "id": "cause",
+        "title": "发生原因与流出原因",
+        "status": "complete",
+        "summary": "供应商滚压设备压力传感器漂移，过程实际压力65 MPa低于演示工艺85–95 MPa；残余压应力不足，尺寸符合图样。",
+        "details": [
+          "发生原因：供应商滚压设备压力传感器漂移，过程实际压力65 MPa低于演示工艺85–95 MPa；残余压应力不足，尺寸符合图样。",
+          "流出原因待单独验证：现有案例没有独立流出点认定，须补检测覆盖、测量系统和实际放行记录。",
+          "装配错位/安装身份已复核；尺寸、材料和工艺分别对照，排除项有独立试验记录"
+        ],
+        "evidence": [
+          "RC-QC-002"
+        ]
+      },
+      {
+        "id": "action",
+        "title": "永久措施与风险评审",
+        "status": "complete",
+        "summary": "供应商更换传感器、互校压力通道，增加低压联锁和逐件曲线留存；潍柴明确残余应力接口要求并核查供应商过程能力。",
+        "details": [
+          "责任：潍柴研发+鲁东精工（虚构）",
+          "分别评估发生原因与流出机制；加检不能代替工艺根因纠正。",
+          "更改图样或工艺后复核关键特性、加工能力、测量能力和新风险。"
+        ],
+        "evidence": [
+          "ECN-QC-002"
+        ]
+      },
+      {
+        "id": "documents",
+        "title": "工序与受控文件修订",
+        "status": "complete",
+        "summary": "生成 6 份本地修订草案，覆盖工序、PFMEA、控制计划与作业指导书",
+        "details": [
+          "DFMEA / 潍柴研发/进厂质量：DFMEA-WEICHAI-V1 → DFMEA-WEICHAI-V2，1 处变更",
+          "PFMEA / 鲁东精工（虚构）：PFMEA-SUP-B-V1 → PFMEA-SUP-B-V2，6 处变更",
+          "CP / 鲁东精工（虚构）：CP-SUP-B-V1 → CP-SUP-B-V2，6 处变更",
+          "CP / 潍柴研发/进厂质量：CP-WEICHAI-V1 → CP-WEICHAI-V2，5 处变更",
+          "PROCESS / 鲁东精工（虚构）：PROCESS-SUP-B-V1 → PROCESS-SUP-B-V2，3 处变更",
+          "WORK_INSTRUCTION / 鲁东精工（虚构）：WORK_INSTRUCTION-SUP-B-V1 → WORK_INSTRUCTION-SUP-B-V2，4 处变更",
+          "严重度S保持；制造原因不会自动改变设计参数或借用其他案例的O/D降分。",
+          "PROCESS和WORK_INSTRUCTION为本地生成草案，企业原始文件及审批尚未接入。"
+        ],
+        "evidence": [
+          "LOCAL-QC-002-DFMEA-WEICHAI-V2",
+          "LOCAL-QC-002-PFMEA-SUP-B-V2",
+          "LOCAL-QC-002-CP-SUP-B-V2",
+          "LOCAL-QC-002-CP-WEICHAI-V2",
+          "LOCAL-QC-002-PROCESS-V2",
+          "LOCAL-QC-002-WORK_INSTRUCTION-V2"
+        ]
+      },
+      {
+        "id": "execution",
+        "title": "本地沙箱执行与读回",
+        "status": "pending",
+        "summary": "等待本地沙箱应用：写入前后版本并核对文件哈希",
+        "details": [
+          "将只在 output/quality-workflow-sandbox 内写入演示文件。",
+          "现场工序、MES参数与企业受控文件没有被修改；正式执行需企业写接口、责任人审核及回执。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "verification",
+        "title": "独立样本效果验证",
+        "status": "complete",
+        "summary": "6件疲劳与3台耐久拆检独立样本达到演示终点，仅限既有样本范围",
+        "details": [
+          "REP-QC-002-VERIFY-FATIGUE：每个独立样本≥3000000次并完成终点检查；演示验证通过",
+          "REP-QC-002-VERIFY-TEARDOWN：每个独立样本≥1200h并完成终点检查；演示验证通过",
+          "这是既有报告回放，没有现场新试验；未完成的QC-008不借用其他案例结果关闭。",
+          "还需上线后的持续过程监控、复发检查与流出原因验证。"
+        ],
+        "evidence": [
+          "REP-QC-002-VERIFY-FATIGUE",
+          "REP-QC-002-VERIFY-TEARDOWN"
+        ]
+      },
+      {
+        "id": "closure",
+        "title": "本地回放完成与现场待办",
+        "status": "pending",
+        "summary": "演示证据满足本地回放条件，等待沙箱读回后记录完成；现场仍未闭环",
+        "details": [
+          "本地完成仅表示演示文件及既有样本证据已核对。",
+          "流出原因待单独验证：现有案例没有独立流出点认定，须补检测覆盖、测量系统和实际放行记录。",
+          "企业闭环仍要求正式批准、源端执行回执、培训签收和持续生产有效性验证。"
+        ],
+        "evidence": []
+      }
+    ],
+    "closure_eligible": true,
+    "production_closure_status": "blocked",
+    "sources": [
+      {
+        "title": "AIAG Automotive Core Tools",
+        "url": "https://www.aiag.org/quality/automotive-core-tools"
+      },
+      {
+        "title": "Quality-One Eight Disciplines (8D)",
+        "url": "https://quality-one.com/8d/"
+      }
+    ],
+    "root_cause": {
+      "root_cause_uid": "RC-QC-002",
+      "failure_uid": "QC-002",
+      "classification": "process",
+      "verified": true,
+      "description": "供应商滚压设备压力传感器漂移，过程实际压力65 MPa低于演示工艺85–95 MPa；残余压应力不足，尺寸符合图样。",
+      "owner": "鲁东精工（虚构）（制造过程）",
+      "verified_at": "2026-06-10",
+      "alternatives_excluded": "装配错位/安装身份已复核；尺寸、材料和工艺分别对照，排除项有独立试验记录"
+    },
+    "action": {
+      "action_uid": "ACT-QC-002",
+      "failure_uid": "QC-002",
+      "root_cause_uid": "RC-QC-002",
+      "name": "供应商更换传感器、互校压力通道，增加低压联锁和逐件曲线留存；潍柴明确残余应力接口要求并核查供应商过程能力。",
+      "owner": "潍柴研发+鲁东精工（虚构）",
+      "due_at": "2026-06-25",
+      "status": "演示验证后关闭",
+      "containment": "冻结失效件与涉事炉批；已装机对象按身份逐台复核，不按候选边直接召回",
+      "change_uid": "ECN-QC-002",
+      "design_from_uid": "DES-CRK-C01",
+      "design_to_uid": "DES-CRK-C02",
+      "effective_at": "2026-07-01",
+      "approval": "模拟研发/质量/工艺联合批准；不代表企业审批"
+    },
+    "verification_count": 2,
+    "receipt": null
+  },
+  "QC-003": {
+    "fictional": true,
+    "mode": "local-sandbox",
+    "notice": "虚构质量案例；执行仅修改独立本地沙箱文件。既有试验为演示证据回放，不代表现场工序执行、企业批准或生产闭环。",
+    "query": "QC-003",
+    "documents": [
+      {
+        "document_uid": "LOCAL-QC-003-DFMEA-WEICHAI-V2",
+        "scope": "DFMEA",
+        "owner": "潍柴研发/进厂质量",
+        "before_uid": "DFMEA-WEICHAI-V1",
+        "after_uid": "DFMEA-WEICHAI-V2",
+        "status": "draft",
+        "changes": [
+          {
+            "field": "interface_review",
+            "before": "原设计接口复核记录",
+            "after": "制造原因仅复核设计接口与技术要求；本地草案保留设计参数及S/O/D评分，不借用QC-001的设计验证降分。"
+          }
+        ],
+        "before": [
+          {
+            "risk_uid": "DFMEA-WEICHAI-V1-R03",
+            "revision_uid": "DFMEA-WEICHAI-V1",
+            "scope": "DFMEA",
+            "owner": "潍柴研发（演示角色）",
+            "site_uid": null,
+            "design_uid": "DES-CRK-C01",
+            "function": "传递扭矩并满足规定载荷谱寿命",
+            "characteristic": "材料夹杂与内部缺陷",
+            "failure_mode": "内部夹杂起裂",
+            "effect": "轴颈断裂及发动机停机",
+            "cause": "材料洁净度及缺陷容限不足",
+            "severity": 10,
+            "occurrence": 5,
+            "detection": 8,
+            "rpn": 400,
+            "action_priority": "需优先评审",
+            "priority_note": "演示评审标签，不是AIAG-VDA官方AP查表结果；RPN仅辅助，严重度不因检测增强而降低。",
+            "prevention": "受控图样、仿真与设计评审",
+            "detection_control": "研发疲劳及发动机耐久试验",
+            "evidence_basis": "原演示基线；未取得降分证据的条目保留原评分",
+            "special_characteristic": "关键特性（演示）",
+            "notes": "设计原因与制造原因分别评审；供应商工艺变化不自动构成设计缺陷。"
+          }
+        ],
+        "after": [
+          {
+            "risk_uid": "DFMEA-WEICHAI-V1-R03",
+            "revision_uid": "DFMEA-WEICHAI-V2",
+            "scope": "DFMEA",
+            "owner": "潍柴研发（演示角色）",
+            "site_uid": null,
+            "design_uid": "DES-CRK-C01",
+            "function": "传递扭矩并满足规定载荷谱寿命",
+            "characteristic": "材料夹杂与内部缺陷",
+            "failure_mode": "内部夹杂起裂",
+            "effect": "轴颈断裂及发动机停机",
+            "cause": "材料洁净度及缺陷容限不足",
+            "severity": 10,
+            "occurrence": 5,
+            "detection": 8,
+            "rpn": 400,
+            "action_priority": "需优先评审",
+            "priority_note": "演示评审标签，不是AIAG-VDA官方AP查表结果；RPN仅辅助，严重度不因检测增强而降低。",
+            "prevention": "受控图样、仿真与设计评审",
+            "detection_control": "研发疲劳及发动机耐久试验",
+            "evidence_basis": "原演示基线；未取得降分证据的条目保留原评分",
+            "special_characteristic": "关键特性（演示）",
+            "notes": "制造原因仅复核设计接口与技术要求；本地草案保留设计参数及S/O/D评分，不借用QC-001的设计验证降分。"
+          }
+        ],
+        "reason": "供应商隔离同炉批，实施100%超声与设备灵敏度验证，改进钢材准入和炉批清洁度控制；潍柴复核材料规范及设计容限。",
+        "basis": "REP-QC-003-SUPPLIER",
+        "approval": "本地演示草案；企业批准未发生",
+        "case_scoped": true
+      },
+      {
+        "document_uid": "LOCAL-QC-003-PFMEA-SUP-C-V2",
+        "scope": "PFMEA",
+        "owner": "海岱曲轴（虚构）",
+        "before_uid": "PFMEA-SUP-C-V1",
+        "after_uid": "PFMEA-SUP-C-V2",
+        "status": "draft",
+        "changes": [
+          {
+            "field": "prevention",
+            "before": "作业指导书、首件确认、设备点检",
+            "after": "炉批准入、锻造与清洁度过程控制",
+            "characteristic": "内部夹杂起裂"
+          },
+          {
+            "field": "detection_control",
+            "before": "首末件测量、每批抽检及离线巡检",
+            "after": "100%超声+标准试块灵敏度确认",
+            "characteristic": "内部夹杂起裂"
+          },
+          {
+            "field": "occurrence",
+            "before": 5,
+            "after": 3,
+            "characteristic": "内部夹杂起裂"
+          },
+          {
+            "field": "detection",
+            "before": 8,
+            "after": 3,
+            "characteristic": "内部夹杂起裂"
+          },
+          {
+            "field": "rpn",
+            "before": 400,
+            "after": 90,
+            "characteristic": "内部夹杂起裂"
+          },
+          {
+            "field": "evidence_basis",
+            "before": "原演示基线；未取得降分证据的条目保留原评分",
+            "after": "QC-003",
+            "characteristic": "内部夹杂起裂"
+          }
+        ],
+        "before": [
+          {
+            "risk_uid": "PFMEA-SUP-C-V1-R03",
+            "revision_uid": "PFMEA-SUP-C-V1",
+            "scope": "PFMEA",
+            "owner": "海岱曲轴（虚构）",
+            "site_uid": "SUP-C-SITE-01",
+            "design_uid": "DES-CRK-C01",
+            "function": "OP10 钢材入厂 / 锻造",
+            "characteristic": "材料夹杂与内部缺陷",
+            "failure_mode": "内部夹杂起裂",
+            "effect": "轴颈断裂及发动机停机",
+            "cause": "炉批夹杂或内部缺陷未检出",
+            "severity": 10,
+            "occurrence": 5,
+            "detection": 8,
+            "rpn": 400,
+            "action_priority": "需优先评审",
+            "priority_note": "演示评审标签，不是AIAG-VDA官方AP查表结果；RPN仅辅助，严重度不因检测增强而降低。",
+            "prevention": "作业指导书、首件确认、设备点检",
+            "detection_control": "首末件测量、每批抽检及离线巡检",
+            "evidence_basis": "原演示基线；未取得降分证据的条目保留原评分",
+            "special_characteristic": "关键特性（演示）",
+            "notes": "设计原因与制造原因分别评审；供应商工艺变化不自动构成设计缺陷。"
+          }
+        ],
+        "after": [
+          {
+            "risk_uid": "PFMEA-SUP-C-V2-R03",
+            "revision_uid": "PFMEA-SUP-C-V2",
+            "scope": "PFMEA",
+            "owner": "海岱曲轴（虚构）",
+            "site_uid": "SUP-C-SITE-01",
+            "design_uid": "DES-CRK-C02",
+            "function": "OP10 钢材入厂 / 锻造",
+            "characteristic": "材料夹杂与内部缺陷",
+            "failure_mode": "内部夹杂起裂",
+            "effect": "轴颈断裂及发动机停机",
+            "cause": "炉批夹杂或内部缺陷未检出",
+            "severity": 10,
+            "occurrence": 3,
+            "detection": 3,
+            "rpn": 90,
+            "action_priority": "措施后待持续监控",
+            "priority_note": "演示评审标签，不是AIAG-VDA官方AP查表结果；RPN仅辅助，严重度不因检测增强而降低。",
+            "prevention": "炉批准入、锻造与清洁度过程控制",
+            "detection_control": "100%超声+标准试块灵敏度确认",
+            "evidence_basis": "QC-003",
+            "special_characteristic": "关键特性（演示）",
+            "notes": "设计原因与制造原因分别评审；供应商工艺变化不自动构成设计缺陷。"
+          }
+        ],
+        "reason": "供应商隔离同炉批，实施100%超声与设备灵敏度验证，改进钢材准入和炉批清洁度控制；潍柴复核材料规范及设计容限。",
+        "basis": "REP-QC-003-SUPPLIER",
+        "approval": "本地演示草案；企业批准未发生",
+        "case_scoped": true
+      },
+      {
+        "document_uid": "LOCAL-QC-003-CP-SUP-C-V2",
+        "scope": "CP",
+        "owner": "海岱曲轴（虚构）",
+        "before_uid": "CP-SUP-C-V1",
+        "after_uid": "CP-SUP-C-V2",
+        "status": "draft",
+        "changes": [
+          {
+            "field": "method",
+            "before": "首末件三坐标 / 每批抽检",
+            "after": "100%超声+标准试块确认",
+            "characteristic": "材料夹杂与内部缺陷"
+          },
+          {
+            "field": "frequency",
+            "before": "首末件+每批2件",
+            "after": "100%实物",
+            "characteristic": "材料夹杂与内部缺陷"
+          },
+          {
+            "field": "record",
+            "before": "批次检验记录",
+            "after": "逐件序列号+炉批+程序版本+测量/曲线文件",
+            "characteristic": "材料夹杂与内部缺陷"
+          },
+          {
+            "field": "reaction_plan",
+            "before": "暂停出货、隔离本批、复检及质量评审",
+            "after": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复",
+            "characteristic": "材料夹杂与内部缺陷"
+          }
+        ],
+        "before": [
+          {
+            "control_uid": "CP-SUP-C-V1-C03",
+            "revision_uid": "CP-SUP-C-V1",
+            "site_uid": "SUP-C-SITE-01",
+            "owner": "海岱曲轴（虚构）",
+            "design_uid": "DES-CRK-C01",
+            "operation": "OP10 钢材入厂 / 锻造",
+            "characteristic": "材料夹杂与内部缺陷",
+            "specification": "内部夹杂≤40 µm，超声按演示规范评价",
+            "method": "首末件三坐标 / 每批抽检",
+            "frequency": "首末件+每批2件",
+            "sample_size": 2,
+            "record": "批次检验记录",
+            "reaction_plan": "暂停出货、隔离本批、复检及质量评审",
+            "equipment": "DEMO-CMM / DEMO-XRD / DEMO-UT",
+            "msa": "演示量具重复性与再现性报告MSA-2026-06；实际方法须现场确认",
+            "linked_pfmea": "PFMEA-SUP-C-V1-R03",
+            "change_reason": "历史基线"
+          }
+        ],
+        "after": [
+          {
+            "control_uid": "CP-SUP-C-V2-C03",
+            "revision_uid": "CP-SUP-C-V2",
+            "site_uid": "SUP-C-SITE-01",
+            "owner": "海岱曲轴（虚构）",
+            "design_uid": "DES-CRK-C02",
+            "operation": "OP10 钢材入厂 / 锻造",
+            "characteristic": "材料夹杂与内部缺陷",
+            "specification": "内部夹杂≤40 µm，超声按演示规范评价",
+            "method": "100%超声+标准试块确认",
+            "frequency": "100%实物",
+            "sample_size": 2,
+            "record": "逐件序列号+炉批+程序版本+测量/曲线文件",
+            "reaction_plan": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复",
+            "equipment": "DEMO-CMM / DEMO-XRD / DEMO-UT",
+            "msa": "演示量具重复性与再现性报告MSA-2026-06；实际方法须现场确认",
+            "linked_pfmea": "PFMEA-SUP-C-V2-R03",
+            "change_reason": "QC-001/002/003证据支持的措施，其他项保留原控制"
+          }
+        ],
+        "reason": "供应商隔离同炉批，实施100%超声与设备灵敏度验证，改进钢材准入和炉批清洁度控制；潍柴复核材料规范及设计容限。",
+        "basis": "REP-QC-003-SUPPLIER",
+        "approval": "本地演示草案；企业批准未发生",
+        "case_scoped": true
+      },
+      {
+        "document_uid": "LOCAL-QC-003-CP-WEICHAI-V2",
+        "scope": "CP",
+        "owner": "潍柴研发/进厂质量",
+        "before_uid": "CP-WEICHAI-V1",
+        "after_uid": "CP-WEICHAI-V2",
+        "status": "draft",
+        "changes": [
+          {
+            "field": "method",
+            "before": "首末件三坐标 / 每批抽检",
+            "after": "逐批文件核对+风险批加严复检",
+            "characteristic": "材料夹杂与内部缺陷"
+          },
+          {
+            "field": "frequency",
+            "before": "首末件+每批2件",
+            "after": "逐批+异常批加严",
+            "characteristic": "材料夹杂与内部缺陷"
+          },
+          {
+            "field": "record",
+            "before": "批次检验记录",
+            "after": "逐件序列号+炉批+程序版本+测量/曲线文件",
+            "characteristic": "材料夹杂与内部缺陷"
+          },
+          {
+            "field": "reaction_plan",
+            "before": "暂停出货、隔离本批、复检及质量评审",
+            "after": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复",
+            "characteristic": "材料夹杂与内部缺陷"
+          }
+        ],
+        "before": [
+          {
+            "control_uid": "CP-WEICHAI-V1-C03",
+            "revision_uid": "CP-WEICHAI-V1",
+            "site_uid": null,
+            "owner": "潍柴进厂质量（演示角色）",
+            "design_uid": "DES-CRK-C01",
+            "operation": "进厂文件及风险检验",
+            "characteristic": "材料夹杂与内部缺陷",
+            "specification": "内部夹杂≤40 µm，超声按演示规范评价",
+            "method": "首末件三坐标 / 每批抽检",
+            "frequency": "首末件+每批2件",
+            "sample_size": 2,
+            "record": "批次检验记录",
+            "reaction_plan": "暂停出货、隔离本批、复检及质量评审",
+            "equipment": "DEMO-CMM / DEMO-XRD / DEMO-UT",
+            "msa": "演示量具重复性与再现性报告MSA-2026-06；实际方法须现场确认",
+            "linked_pfmea": null,
+            "change_reason": "历史基线"
+          }
+        ],
+        "after": [
+          {
+            "control_uid": "CP-WEICHAI-V2-C03",
+            "revision_uid": "CP-WEICHAI-V2",
+            "site_uid": null,
+            "owner": "潍柴进厂质量（演示角色）",
+            "design_uid": "DES-CRK-C02",
+            "operation": "进厂文件及风险检验",
+            "characteristic": "材料夹杂与内部缺陷",
+            "specification": "内部夹杂≤40 µm，超声按演示规范评价",
+            "method": "逐批文件核对+风险批加严复检",
+            "frequency": "逐批+异常批加严",
+            "sample_size": 2,
+            "record": "逐件序列号+炉批+程序版本+测量/曲线文件",
+            "reaction_plan": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复",
+            "equipment": "DEMO-CMM / DEMO-XRD / DEMO-UT",
+            "msa": "演示量具重复性与再现性报告MSA-2026-06；实际方法须现场确认",
+            "linked_pfmea": null,
+            "change_reason": "QC-001/002/003证据支持的措施，其他项保留原控制"
+          }
+        ],
+        "reason": "供应商隔离同炉批，实施100%超声与设备灵敏度验证，改进钢材准入和炉批清洁度控制；潍柴复核材料规范及设计容限。",
+        "basis": "REP-QC-003-SUPPLIER",
+        "approval": "本地演示草案；企业批准未发生",
+        "case_scoped": true
+      },
+      {
+        "document_uid": "LOCAL-QC-003-PROCESS-V2",
+        "scope": "PROCESS",
+        "owner": "海岱曲轴（虚构）",
+        "before_uid": "PROCESS-SUP-C-V1",
+        "after_uid": "PROCESS-SUP-C-V2",
+        "status": "draft",
+        "before": {
+          "operation": "OP10 钢材入厂 / 锻造",
+          "prevention": "作业指导书、首件确认、设备点检",
+          "detection": "首末件测量、每批抽检及离线巡检"
+        },
+        "after": {
+          "operation": "OP10 钢材入厂 / 锻造",
+          "prevention": "炉批准入、锻造与清洁度过程控制",
+          "detection": "100%超声+标准试块灵敏度确认",
+          "stop_rule": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复"
+        },
+        "changes": [
+          {
+            "field": "prevention",
+            "before": "作业指导书、首件确认、设备点检",
+            "after": "炉批准入、锻造与清洁度过程控制"
+          },
+          {
+            "field": "detection",
+            "before": "首末件测量、每批抽检及离线巡检",
+            "after": "100%超声+标准试块灵敏度确认"
+          },
+          {
+            "field": "stop_rule",
+            "before": "未定义",
+            "after": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复"
+          }
+        ],
+        "reason": "由本案例措施和控制计划生成的本地工序/作业指导书草案；不声称为企业原始受控文件",
+        "basis": "ECN-QC-003",
+        "approval": "本地演示草案；企业批准未发生",
+        "case_scoped": true
+      },
+      {
+        "document_uid": "LOCAL-QC-003-WORK_INSTRUCTION-V2",
+        "scope": "WORK_INSTRUCTION",
+        "owner": "海岱曲轴（虚构）",
+        "before_uid": "WORK_INSTRUCTION-SUP-C-V1",
+        "after_uid": "WORK_INSTRUCTION-SUP-C-V2",
+        "status": "draft",
+        "before": {
+          "instruction": "作业指导书、首件确认、设备点检",
+          "record": "批次记录",
+          "reaction_plan": "异常提交质量复核"
+        },
+        "after": {
+          "instruction": "供应商隔离同炉批，实施100%超声与设备灵敏度验证，改进钢材准入和炉批清洁度控制；潍柴复核材料规范及设计容限。",
+          "record": "逐件序列号+炉批+程序版本+测量/曲线文件",
+          "reaction_plan": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复",
+          "training": "现场培训与签收待企业执行"
+        },
+        "changes": [
+          {
+            "field": "instruction",
+            "before": "作业指导书、首件确认、设备点检",
+            "after": "供应商隔离同炉批，实施100%超声与设备灵敏度验证，改进钢材准入和炉批清洁度控制；潍柴复核材料规范及设计容限。"
+          },
+          {
+            "field": "record",
+            "before": "批次记录",
+            "after": "逐件序列号+炉批+程序版本+测量/曲线文件"
+          },
+          {
+            "field": "reaction_plan",
+            "before": "异常提交质量复核",
+            "after": "联锁停机，隔离自上次合格点后的全部件及关联炉批；复验、8D和批准后恢复"
+          },
+          {
+            "field": "training",
+            "before": "未定义",
+            "after": "现场培训与签收待企业执行"
+          }
+        ],
+        "reason": "由本案例措施和控制计划生成的本地工序/作业指导书草案；不声称为企业原始受控文件",
+        "basis": "ECN-QC-003",
+        "approval": "本地演示草案；企业批准未发生",
+        "case_scoped": true
+      }
+    ],
+    "status": "ready",
+    "failure": {
+      "failure_uid": "QC-003",
+      "name": "锻件内部夹杂引发轴颈起裂",
+      "part_uid": "CRK-SUP-C-01-001",
+      "engine_uid": "ENG-SUP-C-01-01",
+      "supplier_uid": "SUP-C",
+      "site_uid": "SUP-C-SITE-01",
+      "supplier_lot_uid": "LOT-SUP-C-01",
+      "design_uid": "DES-CRK-C01",
+      "failure_mode": "内部夹杂起裂",
+      "detected_at": "2026-04-15T10:00:00+08:00",
+      "classification": "material",
+      "status": "示例根因已验证",
+      "hypothesis": "供应商来料炉批非金属夹杂及抽样超声漏检；CT与金相定位同一裂纹源，不能仅以供货关系认定责任。",
+      "affected_scope": "仅本故障件及有炉批证据的隔离对象；不把反向关联全部计为故障",
+      "owner": "潍柴研发+供应商质量联合演示小组",
+      "supplier_name": "海岱曲轴（虚构）",
+      "part_serial": "CRK-SUP-C-01-001"
+    },
+    "candidates": [],
+    "stages": [
+      {
+        "id": "identity",
+        "title": "识别故障与实物",
+        "status": "complete",
+        "summary": "CRK-SUP-C-01-001 / 海岱曲轴（虚构）",
+        "details": [
+          "故障：锻件内部夹杂引发轴颈起裂",
+          "工厂：SUP-C-SITE-01；批次：LOT-SUP-C-01",
+          "故障时设计版本：DES-CRK-C01；发动机：ENG-SUP-C-01-01"
+        ],
+        "evidence": [
+          "CRK-SUP-C-01-001",
+          "LOT-SUP-C-01",
+          "ENG-SUP-C-01-01"
+        ]
+      },
+      {
+        "id": "evidence",
+        "title": "串联来源与证据",
+        "status": "complete",
+        "summary": "按精确故障键取回 6 份虚构报告与 4 条证据声明",
+        "details": [
+          "REP-QC-003-FATIGUE：断口起源夹杂等效尺寸62 µm超过演示规范40 µm；同炉批复查2/6件异常；旧控制计划仅每批抽样2件。",
+          "REP-QC-003-ENDURANCE：断口起源夹杂等效尺寸62 µm超过演示规范40 µm；同炉批复查2/6件异常；旧控制计划仅每批抽样2件。",
+          "REP-QC-003-TEARDOWN：断口起源夹杂等效尺寸62 µm超过演示规范40 µm；同炉批复查2/6件异常；旧控制计划仅每批抽样2件。",
+          "REP-QC-003-SUPPLIER：断口起源夹杂等效尺寸62 µm超过演示规范40 µm；同炉批复查2/6件异常；旧控制计划仅每批抽样2件。",
+          "只回放同一案例资料；发现于试车或拆机并不说明原因来自该工序。"
+        ],
+        "evidence": [
+          "REP-QC-003-FATIGUE",
+          "REP-QC-003-ENDURANCE",
+          "REP-QC-003-TEARDOWN",
+          "REP-QC-003-SUPPLIER",
+          "REP-QC-003-VERIFY-FATIGUE",
+          "REP-QC-003-VERIFY-TEARDOWN"
+        ]
+      },
+      {
+        "id": "containment",
+        "title": "范围追溯与遏制",
+        "status": "complete",
+        "summary": "形成隔离、停发与已装机复核建议；尚未执行现场动作",
+        "details": [
+          "冻结失效件与涉事炉批；已装机对象按身份逐台复核，不按候选边直接召回",
+          "仅本故障件及有炉批证据的隔离对象；不把反向关联全部计为故障",
+          "反向关联对象是待核查影响范围，不是已确认故障件数。"
+        ],
+        "evidence": [
+          "LOT-SUP-C-01"
+        ]
+      },
+      {
+        "id": "cause",
+        "title": "发生原因与流出原因",
+        "status": "complete",
+        "summary": "供应商来料炉批非金属夹杂及抽样超声漏检；CT与金相定位同一裂纹源，不能仅以供货关系认定责任。",
+        "details": [
+          "发生原因：供应商来料炉批非金属夹杂及抽样超声漏检；CT与金相定位同一裂纹源，不能仅以供货关系认定责任。",
+          "流出机制线索：旧计划每批抽样2件，同炉批复查异常与抽样超声漏检支持调查；仍需现场放行记录和测量系统确认。",
+          "装配错位/安装身份已复核；尺寸、材料和工艺分别对照，排除项有独立试验记录"
+        ],
+        "evidence": [
+          "RC-QC-003"
+        ]
+      },
+      {
+        "id": "action",
+        "title": "永久措施与风险评审",
+        "status": "complete",
+        "summary": "供应商隔离同炉批，实施100%超声与设备灵敏度验证，改进钢材准入和炉批清洁度控制；潍柴复核材料规范及设计容限。",
+        "details": [
+          "责任：潍柴研发+海岱曲轴（虚构）",
+          "分别评估发生原因与流出机制；加检不能代替工艺根因纠正。",
+          "更改图样或工艺后复核关键特性、加工能力、测量能力和新风险。"
+        ],
+        "evidence": [
+          "ECN-QC-003"
+        ]
+      },
+      {
+        "id": "documents",
+        "title": "工序与受控文件修订",
+        "status": "complete",
+        "summary": "生成 6 份本地修订草案，覆盖工序、PFMEA、控制计划与作业指导书",
+        "details": [
+          "DFMEA / 潍柴研发/进厂质量：DFMEA-WEICHAI-V1 → DFMEA-WEICHAI-V2，1 处变更",
+          "PFMEA / 海岱曲轴（虚构）：PFMEA-SUP-C-V1 → PFMEA-SUP-C-V2，6 处变更",
+          "CP / 海岱曲轴（虚构）：CP-SUP-C-V1 → CP-SUP-C-V2，4 处变更",
+          "CP / 潍柴研发/进厂质量：CP-WEICHAI-V1 → CP-WEICHAI-V2，4 处变更",
+          "PROCESS / 海岱曲轴（虚构）：PROCESS-SUP-C-V1 → PROCESS-SUP-C-V2，3 处变更",
+          "WORK_INSTRUCTION / 海岱曲轴（虚构）：WORK_INSTRUCTION-SUP-C-V1 → WORK_INSTRUCTION-SUP-C-V2，4 处变更",
+          "严重度S保持；制造原因不会自动改变设计参数或借用其他案例的O/D降分。",
+          "PROCESS和WORK_INSTRUCTION为本地生成草案，企业原始文件及审批尚未接入。"
+        ],
+        "evidence": [
+          "LOCAL-QC-003-DFMEA-WEICHAI-V2",
+          "LOCAL-QC-003-PFMEA-SUP-C-V2",
+          "LOCAL-QC-003-CP-SUP-C-V2",
+          "LOCAL-QC-003-CP-WEICHAI-V2",
+          "LOCAL-QC-003-PROCESS-V2",
+          "LOCAL-QC-003-WORK_INSTRUCTION-V2"
+        ]
+      },
+      {
+        "id": "execution",
+        "title": "本地沙箱执行与读回",
+        "status": "pending",
+        "summary": "等待本地沙箱应用：写入前后版本并核对文件哈希",
+        "details": [
+          "将只在 output/quality-workflow-sandbox 内写入演示文件。",
+          "现场工序、MES参数与企业受控文件没有被修改；正式执行需企业写接口、责任人审核及回执。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "verification",
+        "title": "独立样本效果验证",
+        "status": "complete",
+        "summary": "6件疲劳与3台耐久拆检独立样本达到演示终点，仅限既有样本范围",
+        "details": [
+          "REP-QC-003-VERIFY-FATIGUE：每个独立样本≥3000000次并完成终点检查；演示验证通过",
+          "REP-QC-003-VERIFY-TEARDOWN：每个独立样本≥1200h并完成终点检查；演示验证通过",
+          "这是既有报告回放，没有现场新试验；未完成的QC-008不借用其他案例结果关闭。",
+          "还需上线后的持续过程监控、复发检查与流出原因验证。"
+        ],
+        "evidence": [
+          "REP-QC-003-VERIFY-FATIGUE",
+          "REP-QC-003-VERIFY-TEARDOWN"
+        ]
+      },
+      {
+        "id": "closure",
+        "title": "本地回放完成与现场待办",
+        "status": "pending",
+        "summary": "演示证据满足本地回放条件，等待沙箱读回后记录完成；现场仍未闭环",
+        "details": [
+          "本地完成仅表示演示文件及既有样本证据已核对。",
+          "流出机制线索：旧计划每批抽样2件，同炉批复查异常与抽样超声漏检支持调查；仍需现场放行记录和测量系统确认。",
+          "企业闭环仍要求正式批准、源端执行回执、培训签收和持续生产有效性验证。"
+        ],
+        "evidence": []
+      }
+    ],
+    "closure_eligible": true,
+    "production_closure_status": "blocked",
+    "sources": [
+      {
+        "title": "AIAG Automotive Core Tools",
+        "url": "https://www.aiag.org/quality/automotive-core-tools"
+      },
+      {
+        "title": "Quality-One Eight Disciplines (8D)",
+        "url": "https://quality-one.com/8d/"
+      }
+    ],
+    "root_cause": {
+      "root_cause_uid": "RC-QC-003",
+      "failure_uid": "QC-003",
+      "classification": "material",
+      "verified": true,
+      "description": "供应商来料炉批非金属夹杂及抽样超声漏检；CT与金相定位同一裂纹源，不能仅以供货关系认定责任。",
+      "owner": "海岱曲轴（虚构）（制造过程）",
+      "verified_at": "2026-06-10",
+      "alternatives_excluded": "装配错位/安装身份已复核；尺寸、材料和工艺分别对照，排除项有独立试验记录"
+    },
+    "action": {
+      "action_uid": "ACT-QC-003",
+      "failure_uid": "QC-003",
+      "root_cause_uid": "RC-QC-003",
+      "name": "供应商隔离同炉批，实施100%超声与设备灵敏度验证，改进钢材准入和炉批清洁度控制；潍柴复核材料规范及设计容限。",
+      "owner": "潍柴研发+海岱曲轴（虚构）",
+      "due_at": "2026-06-25",
+      "status": "演示验证后关闭",
+      "containment": "冻结失效件与涉事炉批；已装机对象按身份逐台复核，不按候选边直接召回",
+      "change_uid": "ECN-QC-003",
+      "design_from_uid": "DES-CRK-C01",
+      "design_to_uid": "DES-CRK-C02",
+      "effective_at": "2026-07-01",
+      "approval": "模拟研发/质量/工艺联合批准；不代表企业审批"
+    },
+    "verification_count": 2,
+    "receipt": null
+  },
+  "QC-004": {
+    "fictional": true,
+    "mode": "local-sandbox",
+    "notice": "虚构质量案例；执行仅修改独立本地沙箱文件。既有试验为演示证据回放，不代表现场工序执行、企业批准或生产闭环。",
+    "query": "QC-004",
+    "documents": [],
+    "status": "ready",
+    "failure": {
+      "failure_uid": "QC-004",
+      "name": "耐久拆机发现主轴颈拉伤",
+      "part_uid": "CRK-SUP-D-01-001",
+      "engine_uid": "ENG-SUP-D-01-01",
+      "supplier_uid": "SUP-D",
+      "site_uid": "SUP-D-SITE-01",
+      "supplier_lot_uid": "LOT-SUP-D-01",
+      "design_uid": "DES-CRK-C01",
+      "failure_mode": "轴颈拉伤",
+      "detected_at": "2026-04-15T10:00:00+08:00",
+      "classification": "unresolved",
+      "status": "责任待确认",
+      "hypothesis": "发现轴颈拉伤是现象。供货件尺寸、硬度与金相合格；油液存在装配磨粒，但来源和故障时序不足，不能认定供应商或设计根因。",
+      "affected_scope": "仅本故障件及有炉批证据的隔离对象；不把反向关联全部计为故障",
+      "owner": "潍柴研发+供应商质量联合演示小组",
+      "supplier_name": "北岳锻造（虚构）",
+      "part_serial": "CRK-SUP-D-01-001"
+    },
+    "candidates": [],
+    "stages": [
+      {
+        "id": "identity",
+        "title": "识别故障与实物",
+        "status": "complete",
+        "summary": "CRK-SUP-D-01-001 / 北岳锻造（虚构）",
+        "details": [
+          "故障：耐久拆机发现主轴颈拉伤",
+          "工厂：SUP-D-SITE-01；批次：LOT-SUP-D-01",
+          "故障时设计版本：DES-CRK-C01；发动机：ENG-SUP-D-01-01"
+        ],
+        "evidence": [
+          "CRK-SUP-D-01-001",
+          "LOT-SUP-D-01",
+          "ENG-SUP-D-01-01"
+        ]
+      },
+      {
+        "id": "evidence",
+        "title": "串联来源与证据",
+        "status": "complete",
+        "summary": "按精确故障键取回 4 份虚构报告与 4 条证据声明",
+        "details": [
+          "REP-QC-004-FATIGUE：拆机沟槽深度0.035 mm；油液颗粒证据缺少基线样本及密封流转记录；供应商留样无同类损伤。",
+          "REP-QC-004-ENDURANCE：拆机沟槽深度0.035 mm；油液颗粒证据缺少基线样本及密封流转记录；供应商留样无同类损伤。",
+          "REP-QC-004-TEARDOWN：拆机沟槽深度0.035 mm；油液颗粒证据缺少基线样本及密封流转记录；供应商留样无同类损伤。",
+          "REP-QC-004-SUPPLIER：拆机沟槽深度0.035 mm；油液颗粒证据缺少基线样本及密封流转记录；供应商留样无同类损伤。",
+          "只回放同一案例资料；发现于试车或拆机并不说明原因来自该工序。"
+        ],
+        "evidence": [
+          "REP-QC-004-FATIGUE",
+          "REP-QC-004-ENDURANCE",
+          "REP-QC-004-TEARDOWN",
+          "REP-QC-004-SUPPLIER"
+        ]
+      },
+      {
+        "id": "containment",
+        "title": "范围追溯与遏制",
+        "status": "complete",
+        "summary": "形成隔离、停发与已装机复核建议；尚未执行现场动作",
+        "details": [
+          "封存故障件，补齐身份、炉批和安装履历；已确认范围内实施遏制。",
+          "仅本故障件及有炉批证据的隔离对象；不把反向关联全部计为故障",
+          "反向关联对象是待核查影响范围，不是已确认故障件数。"
+        ],
+        "evidence": [
+          "LOT-SUP-D-01"
+        ]
+      },
+      {
+        "id": "cause",
+        "title": "发生原因与流出原因",
+        "status": "blocked",
+        "summary": "发现轴颈拉伤是现象。供货件尺寸、硬度与金相合格；油液存在装配磨粒，但来源和故障时序不足，不能认定供应商或设计根因。",
+        "details": [
+          "发生原因：尚未确认",
+          "流出原因待单独验证：现有案例没有独立流出点认定，须补检测覆盖、测量系统和实际放行记录。",
+          "相似位置、同一供方、暂未断裂均不足以确认根因或责任。"
+        ],
+        "evidence": [
+          "EVD-REP-QC-004-FATIGUE",
+          "EVD-REP-QC-004-ENDURANCE",
+          "EVD-REP-QC-004-TEARDOWN",
+          "EVD-REP-QC-004-SUPPLIER"
+        ]
+      },
+      {
+        "id": "action",
+        "title": "永久措施与风险评审",
+        "status": "blocked",
+        "summary": "缺少已验证根因，保留遏制与补证任务",
+        "details": [
+          "潍柴研发+供应商质量联合演示小组",
+          "分别评估发生原因与流出机制；加检不能代替工艺根因纠正。",
+          "更改图样或工艺后复核关键特性、加工能力、测量能力和新风险。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "documents",
+        "title": "工序与受控文件修订",
+        "status": "blocked",
+        "summary": "证据不足，禁止永久文件修订与风险降分",
+        "details": [
+          "严重度S保持；制造原因不会自动改变设计参数或借用其他案例的O/D降分。",
+          "PROCESS和WORK_INSTRUCTION为本地生成草案，企业原始文件及审批尚未接入。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "execution",
+        "title": "本地沙箱执行与读回",
+        "status": "blocked",
+        "summary": "没有获证据支持的变更，不执行沙箱修改",
+        "details": [
+          "将只在 output/quality-workflow-sandbox 内写入演示文件。",
+          "现场工序、MES参数与企业受控文件没有被修改；正式执行需企业写接口、责任人审核及回执。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "verification",
+        "title": "独立样本效果验证",
+        "status": "blocked",
+        "summary": "独立样本、终点或版本证据不完整，不能判定措施验证通过",
+        "details": [
+          "这是既有报告回放，没有现场新试验；未完成的QC-008不借用其他案例结果关闭。",
+          "还需上线后的持续过程监控、复发检查与流出原因验证。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "closure",
+        "title": "本地回放完成与现场待办",
+        "status": "blocked",
+        "summary": "保持调查或验证任务开放，不自动关闭",
+        "details": [
+          "本地完成仅表示演示文件及既有样本证据已核对。",
+          "流出原因待单独验证：现有案例没有独立流出点认定，须补检测覆盖、测量系统和实际放行记录。",
+          "企业闭环仍要求正式批准、源端执行回执、培训签收和持续生产有效性验证。"
+        ],
+        "evidence": []
+      }
+    ],
+    "closure_eligible": false,
+    "production_closure_status": "blocked",
+    "sources": [
+      {
+        "title": "AIAG Automotive Core Tools",
+        "url": "https://www.aiag.org/quality/automotive-core-tools"
+      },
+      {
+        "title": "Quality-One Eight Disciplines (8D)",
+        "url": "https://quality-one.com/8d/"
+      }
+    ],
+    "root_cause": null,
+    "action": null,
+    "verification_count": 0,
+    "receipt": null
+  },
+  "QC-005": {
+    "fictional": true,
+    "mode": "local-sandbox",
+    "notice": "虚构质量案例；执行仅修改独立本地沙箱文件。既有试验为演示证据回放，不代表现场工序执行、企业批准或生产闭环。",
+    "query": "QC-005",
+    "documents": [],
+    "status": "ready",
+    "failure": {
+      "failure_uid": "QC-005",
+      "name": "另一单机拆检发现圆角微裂纹",
+      "part_uid": "CRK-SUP-A-02-001",
+      "engine_uid": "ENG-SUP-A-02-01",
+      "supplier_uid": "SUP-A",
+      "site_uid": "SUP-A-SITE-01",
+      "supplier_lot_uid": "LOT-SUP-A-02",
+      "design_uid": "DES-CRK-C01",
+      "failure_mode": "圆角疲劳开裂",
+      "detected_at": "2026-09-15T10:00:00+08:00",
+      "classification": "suspected_design",
+      "status": "待补充断口验证",
+      "hypothesis": "与QC-001位置相似不等于同一根因。该件裂纹尚未取样，暂作为设计风险调查对象。",
+      "affected_scope": "仅本故障件及有炉批证据的隔离对象；不把反向关联全部计为故障",
+      "owner": "潍柴研发+供应商质量联合演示小组",
+      "supplier_name": "齐鲁精锻（虚构）",
+      "part_serial": "CRK-SUP-A-02-001"
+    },
+    "candidates": [],
+    "stages": [
+      {
+        "id": "identity",
+        "title": "识别故障与实物",
+        "status": "complete",
+        "summary": "CRK-SUP-A-02-001 / 齐鲁精锻（虚构）",
+        "details": [
+          "故障：另一单机拆检发现圆角微裂纹",
+          "工厂：SUP-A-SITE-01；批次：LOT-SUP-A-02",
+          "故障时设计版本：DES-CRK-C01；发动机：ENG-SUP-A-02-01"
+        ],
+        "evidence": [
+          "CRK-SUP-A-02-001",
+          "LOT-SUP-A-02",
+          "ENG-SUP-A-02-01"
+        ]
+      },
+      {
+        "id": "evidence",
+        "title": "串联来源与证据",
+        "status": "complete",
+        "summary": "按精确故障键取回 4 份虚构报告与 4 条证据声明",
+        "details": [
+          "REP-QC-005-FATIGUE：磁粉发现4.1 mm线性指示；断口、载荷谱和圆角测量尚缺。",
+          "REP-QC-005-ENDURANCE：磁粉发现4.1 mm线性指示；断口、载荷谱和圆角测量尚缺。",
+          "REP-QC-005-TEARDOWN：磁粉发现4.1 mm线性指示；断口、载荷谱和圆角测量尚缺。",
+          "REP-QC-005-SUPPLIER：磁粉发现4.1 mm线性指示；断口、载荷谱和圆角测量尚缺。",
+          "只回放同一案例资料；发现于试车或拆机并不说明原因来自该工序。"
+        ],
+        "evidence": [
+          "REP-QC-005-FATIGUE",
+          "REP-QC-005-ENDURANCE",
+          "REP-QC-005-TEARDOWN",
+          "REP-QC-005-SUPPLIER"
+        ]
+      },
+      {
+        "id": "containment",
+        "title": "范围追溯与遏制",
+        "status": "complete",
+        "summary": "形成隔离、停发与已装机复核建议；尚未执行现场动作",
+        "details": [
+          "封存故障件，补齐身份、炉批和安装履历；已确认范围内实施遏制。",
+          "仅本故障件及有炉批证据的隔离对象；不把反向关联全部计为故障",
+          "反向关联对象是待核查影响范围，不是已确认故障件数。"
+        ],
+        "evidence": [
+          "LOT-SUP-A-02"
+        ]
+      },
+      {
+        "id": "cause",
+        "title": "发生原因与流出原因",
+        "status": "blocked",
+        "summary": "与QC-001位置相似不等于同一根因。该件裂纹尚未取样，暂作为设计风险调查对象。",
+        "details": [
+          "发生原因：尚未确认",
+          "流出原因待单独验证：现有案例没有独立流出点认定，须补检测覆盖、测量系统和实际放行记录。",
+          "相似位置、同一供方、暂未断裂均不足以确认根因或责任。"
+        ],
+        "evidence": [
+          "EVD-REP-QC-005-FATIGUE",
+          "EVD-REP-QC-005-ENDURANCE",
+          "EVD-REP-QC-005-TEARDOWN",
+          "EVD-REP-QC-005-SUPPLIER"
+        ]
+      },
+      {
+        "id": "action",
+        "title": "永久措施与风险评审",
+        "status": "blocked",
+        "summary": "缺少已验证根因，保留遏制与补证任务",
+        "details": [
+          "潍柴研发+供应商质量联合演示小组",
+          "分别评估发生原因与流出机制；加检不能代替工艺根因纠正。",
+          "更改图样或工艺后复核关键特性、加工能力、测量能力和新风险。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "documents",
+        "title": "工序与受控文件修订",
+        "status": "blocked",
+        "summary": "证据不足，禁止永久文件修订与风险降分",
+        "details": [
+          "严重度S保持；制造原因不会自动改变设计参数或借用其他案例的O/D降分。",
+          "PROCESS和WORK_INSTRUCTION为本地生成草案，企业原始文件及审批尚未接入。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "execution",
+        "title": "本地沙箱执行与读回",
+        "status": "blocked",
+        "summary": "没有获证据支持的变更，不执行沙箱修改",
+        "details": [
+          "将只在 output/quality-workflow-sandbox 内写入演示文件。",
+          "现场工序、MES参数与企业受控文件没有被修改；正式执行需企业写接口、责任人审核及回执。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "verification",
+        "title": "独立样本效果验证",
+        "status": "blocked",
+        "summary": "独立样本、终点或版本证据不完整，不能判定措施验证通过",
+        "details": [
+          "这是既有报告回放，没有现场新试验；未完成的QC-008不借用其他案例结果关闭。",
+          "还需上线后的持续过程监控、复发检查与流出原因验证。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "closure",
+        "title": "本地回放完成与现场待办",
+        "status": "blocked",
+        "summary": "保持调查或验证任务开放，不自动关闭",
+        "details": [
+          "本地完成仅表示演示文件及既有样本证据已核对。",
+          "流出原因待单独验证：现有案例没有独立流出点认定，须补检测覆盖、测量系统和实际放行记录。",
+          "企业闭环仍要求正式批准、源端执行回执、培训签收和持续生产有效性验证。"
+        ],
+        "evidence": []
+      }
+    ],
+    "closure_eligible": false,
+    "production_closure_status": "blocked",
+    "sources": [
+      {
+        "title": "AIAG Automotive Core Tools",
+        "url": "https://www.aiag.org/quality/automotive-core-tools"
+      },
+      {
+        "title": "Quality-One Eight Disciplines (8D)",
+        "url": "https://quality-one.com/8d/"
+      }
+    ],
+    "root_cause": null,
+    "action": null,
+    "verification_count": 0,
+    "receipt": null
+  },
+  "QC-006": {
+    "fictional": true,
+    "mode": "local-sandbox",
+    "notice": "虚构质量案例；执行仅修改独立本地沙箱文件。既有试验为演示证据回放，不代表现场工序执行、企业批准或生产闭环。",
+    "query": "QC-006",
+    "documents": [],
+    "status": "ready",
+    "failure": {
+      "failure_uid": "QC-006",
+      "name": "同供应商异炉批超声疑似指示",
+      "part_uid": "CRK-SUP-C-03-001",
+      "engine_uid": "ENG-SUP-C-03-01",
+      "supplier_uid": "SUP-C",
+      "site_uid": "SUP-C-SITE-01",
+      "supplier_lot_uid": "LOT-SUP-C-03",
+      "design_uid": "DES-CRK-C01",
+      "failure_mode": "内部夹杂起裂",
+      "detected_at": "2026-09-15T10:00:00+08:00",
+      "classification": "unresolved",
+      "status": "待复验",
+      "hypothesis": "不同炉批的疑似超声指示尚未复核，不能扩大QC-003已确认影响范围。",
+      "affected_scope": "仅本故障件及有炉批证据的隔离对象；不把反向关联全部计为故障",
+      "owner": "潍柴研发+供应商质量联合演示小组",
+      "supplier_name": "海岱曲轴（虚构）",
+      "part_serial": "CRK-SUP-C-03-001"
+    },
+    "candidates": [],
+    "stages": [
+      {
+        "id": "identity",
+        "title": "识别故障与实物",
+        "status": "complete",
+        "summary": "CRK-SUP-C-03-001 / 海岱曲轴（虚构）",
+        "details": [
+          "故障：同供应商异炉批超声疑似指示",
+          "工厂：SUP-C-SITE-01；批次：LOT-SUP-C-03",
+          "故障时设计版本：DES-CRK-C01；发动机：ENG-SUP-C-03-01"
+        ],
+        "evidence": [
+          "CRK-SUP-C-03-001",
+          "LOT-SUP-C-03",
+          "ENG-SUP-C-03-01"
+        ]
+      },
+      {
+        "id": "evidence",
+        "title": "串联来源与证据",
+        "status": "complete",
+        "summary": "按精确故障键取回 4 份虚构报告与 4 条证据声明",
+        "details": [
+          "REP-QC-006-FATIGUE：初检指示幅值偏高，但耦合与校准记录不完整；暂无截面或CT证据。",
+          "REP-QC-006-ENDURANCE：初检指示幅值偏高，但耦合与校准记录不完整；暂无截面或CT证据。",
+          "REP-QC-006-TEARDOWN：初检指示幅值偏高，但耦合与校准记录不完整；暂无截面或CT证据。",
+          "REP-QC-006-SUPPLIER：初检指示幅值偏高，但耦合与校准记录不完整；暂无截面或CT证据。",
+          "只回放同一案例资料；发现于试车或拆机并不说明原因来自该工序。"
+        ],
+        "evidence": [
+          "REP-QC-006-FATIGUE",
+          "REP-QC-006-ENDURANCE",
+          "REP-QC-006-TEARDOWN",
+          "REP-QC-006-SUPPLIER"
+        ]
+      },
+      {
+        "id": "containment",
+        "title": "范围追溯与遏制",
+        "status": "complete",
+        "summary": "形成隔离、停发与已装机复核建议；尚未执行现场动作",
+        "details": [
+          "封存故障件，补齐身份、炉批和安装履历；已确认范围内实施遏制。",
+          "仅本故障件及有炉批证据的隔离对象；不把反向关联全部计为故障",
+          "反向关联对象是待核查影响范围，不是已确认故障件数。"
+        ],
+        "evidence": [
+          "LOT-SUP-C-03"
+        ]
+      },
+      {
+        "id": "cause",
+        "title": "发生原因与流出原因",
+        "status": "blocked",
+        "summary": "不同炉批的疑似超声指示尚未复核，不能扩大QC-003已确认影响范围。",
+        "details": [
+          "发生原因：尚未确认",
+          "流出原因待单独验证：现有案例没有独立流出点认定，须补检测覆盖、测量系统和实际放行记录。",
+          "相似位置、同一供方、暂未断裂均不足以确认根因或责任。"
+        ],
+        "evidence": [
+          "EVD-REP-QC-006-FATIGUE",
+          "EVD-REP-QC-006-ENDURANCE",
+          "EVD-REP-QC-006-TEARDOWN",
+          "EVD-REP-QC-006-SUPPLIER"
+        ]
+      },
+      {
+        "id": "action",
+        "title": "永久措施与风险评审",
+        "status": "blocked",
+        "summary": "缺少已验证根因，保留遏制与补证任务",
+        "details": [
+          "潍柴研发+供应商质量联合演示小组",
+          "分别评估发生原因与流出机制；加检不能代替工艺根因纠正。",
+          "更改图样或工艺后复核关键特性、加工能力、测量能力和新风险。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "documents",
+        "title": "工序与受控文件修订",
+        "status": "blocked",
+        "summary": "证据不足，禁止永久文件修订与风险降分",
+        "details": [
+          "严重度S保持；制造原因不会自动改变设计参数或借用其他案例的O/D降分。",
+          "PROCESS和WORK_INSTRUCTION为本地生成草案，企业原始文件及审批尚未接入。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "execution",
+        "title": "本地沙箱执行与读回",
+        "status": "blocked",
+        "summary": "没有获证据支持的变更，不执行沙箱修改",
+        "details": [
+          "将只在 output/quality-workflow-sandbox 内写入演示文件。",
+          "现场工序、MES参数与企业受控文件没有被修改；正式执行需企业写接口、责任人审核及回执。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "verification",
+        "title": "独立样本效果验证",
+        "status": "blocked",
+        "summary": "独立样本、终点或版本证据不完整，不能判定措施验证通过",
+        "details": [
+          "这是既有报告回放，没有现场新试验；未完成的QC-008不借用其他案例结果关闭。",
+          "还需上线后的持续过程监控、复发检查与流出原因验证。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "closure",
+        "title": "本地回放完成与现场待办",
+        "status": "blocked",
+        "summary": "保持调查或验证任务开放，不自动关闭",
+        "details": [
+          "本地完成仅表示演示文件及既有样本证据已核对。",
+          "流出原因待单独验证：现有案例没有独立流出点认定，须补检测覆盖、测量系统和实际放行记录。",
+          "企业闭环仍要求正式批准、源端执行回执、培训签收和持续生产有效性验证。"
+        ],
+        "evidence": []
+      }
+    ],
+    "closure_eligible": false,
+    "production_closure_status": "blocked",
+    "sources": [
+      {
+        "title": "AIAG Automotive Core Tools",
+        "url": "https://www.aiag.org/quality/automotive-core-tools"
+      },
+      {
+        "title": "Quality-One Eight Disciplines (8D)",
+        "url": "https://quality-one.com/8d/"
+      }
+    ],
+    "root_cause": null,
+    "action": null,
+    "verification_count": 0,
+    "receipt": null
+  },
+  "QC-007": {
+    "fictional": true,
+    "mode": "local-sandbox",
+    "notice": "虚构质量案例；执行仅修改独立本地沙箱文件。既有试验为演示证据回放，不代表现场工序执行、企业批准或生产闭环。",
+    "query": "QC-007",
+    "documents": [],
+    "status": "ready",
+    "failure": {
+      "failure_uid": "QC-007",
+      "name": "失去序列号的售后曲轴断件",
+      "part_uid": null,
+      "engine_uid": null,
+      "supplier_uid": null,
+      "site_uid": null,
+      "supplier_lot_uid": null,
+      "design_uid": null,
+      "failure_mode": "圆角疲劳开裂",
+      "detected_at": "2026-09-15T10:00:00+08:00",
+      "classification": "identity_gap",
+      "status": "身份缺口",
+      "hypothesis": "仅有外观照片和模糊标记，无法映射供应商工厂、炉批和设计版本；不按相似外形或名称猜测。",
+      "affected_scope": "仅本故障件及有炉批证据的隔离对象；不把反向关联全部计为故障",
+      "owner": "潍柴研发+供应商质量联合演示小组",
+      "supplier_name": "供方身份缺失",
+      "part_serial": null
+    },
+    "candidates": [],
+    "stages": [
+      {
+        "id": "identity",
+        "title": "识别故障与实物",
+        "status": "blocked",
+        "summary": "实物、供方及批次身份缺失，停止依赖身份的链路拼接",
+        "details": [
+          "故障：失去序列号的售后曲轴断件",
+          "工厂：缺失；批次：缺失",
+          "故障时设计版本：缺失；发动机：缺失"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "evidence",
+        "title": "串联来源与证据",
+        "status": "blocked",
+        "summary": "按精确故障键取回 1 份虚构报告与 1 条证据声明",
+        "details": [
+          "REP-QC-007-TEARDOWN：服务单中零件序列号为空，包装标签与采购单无法核验。",
+          "只回放同一案例资料；发现于试车或拆机并不说明原因来自该工序。"
+        ],
+        "evidence": [
+          "REP-QC-007-TEARDOWN"
+        ]
+      },
+      {
+        "id": "containment",
+        "title": "范围追溯与遏制",
+        "status": "blocked",
+        "summary": "形成隔离、停发与已装机复核建议；尚未执行现场动作",
+        "details": [
+          "封存故障件，补齐身份、炉批和安装履历；已确认范围内实施遏制。",
+          "仅本故障件及有炉批证据的隔离对象；不把反向关联全部计为故障",
+          "反向关联对象是待核查影响范围，不是已确认故障件数。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "cause",
+        "title": "发生原因与流出原因",
+        "status": "blocked",
+        "summary": "仅有外观照片和模糊标记，无法映射供应商工厂、炉批和设计版本；不按相似外形或名称猜测。",
+        "details": [
+          "发生原因：尚未确认",
+          "流出原因待单独验证：现有案例没有独立流出点认定，须补检测覆盖、测量系统和实际放行记录。",
+          "相似位置、同一供方、暂未断裂均不足以确认根因或责任。"
+        ],
+        "evidence": [
+          "EVD-REP-QC-007-TEARDOWN"
+        ]
+      },
+      {
+        "id": "action",
+        "title": "永久措施与风险评审",
+        "status": "blocked",
+        "summary": "缺少已验证根因，保留遏制与补证任务",
+        "details": [
+          "潍柴研发+供应商质量联合演示小组",
+          "分别评估发生原因与流出机制；加检不能代替工艺根因纠正。",
+          "更改图样或工艺后复核关键特性、加工能力、测量能力和新风险。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "documents",
+        "title": "工序与受控文件修订",
+        "status": "blocked",
+        "summary": "证据不足，禁止永久文件修订与风险降分",
+        "details": [
+          "严重度S保持；制造原因不会自动改变设计参数或借用其他案例的O/D降分。",
+          "PROCESS和WORK_INSTRUCTION为本地生成草案，企业原始文件及审批尚未接入。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "execution",
+        "title": "本地沙箱执行与读回",
+        "status": "blocked",
+        "summary": "没有获证据支持的变更，不执行沙箱修改",
+        "details": [
+          "将只在 output/quality-workflow-sandbox 内写入演示文件。",
+          "现场工序、MES参数与企业受控文件没有被修改；正式执行需企业写接口、责任人审核及回执。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "verification",
+        "title": "独立样本效果验证",
+        "status": "blocked",
+        "summary": "独立样本、终点或版本证据不完整，不能判定措施验证通过",
+        "details": [
+          "这是既有报告回放，没有现场新试验；未完成的QC-008不借用其他案例结果关闭。",
+          "还需上线后的持续过程监控、复发检查与流出原因验证。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "closure",
+        "title": "本地回放完成与现场待办",
+        "status": "blocked",
+        "summary": "保持调查或验证任务开放，不自动关闭",
+        "details": [
+          "本地完成仅表示演示文件及既有样本证据已核对。",
+          "流出原因待单独验证：现有案例没有独立流出点认定，须补检测覆盖、测量系统和实际放行记录。",
+          "企业闭环仍要求正式批准、源端执行回执、培训签收和持续生产有效性验证。"
+        ],
+        "evidence": []
+      }
+    ],
+    "closure_eligible": false,
+    "production_closure_status": "blocked",
+    "sources": [
+      {
+        "title": "AIAG Automotive Core Tools",
+        "url": "https://www.aiag.org/quality/automotive-core-tools"
+      },
+      {
+        "title": "Quality-One Eight Disciplines (8D)",
+        "url": "https://quality-one.com/8d/"
+      }
+    ],
+    "root_cause": null,
+    "action": null,
+    "verification_count": 0,
+    "receipt": null
+  },
+  "QC-008": {
+    "fictional": true,
+    "mode": "local-sandbox",
+    "notice": "虚构质量案例；执行仅修改独立本地沙箱文件。既有试验为演示证据回放，不代表现场工序执行、企业批准或生产闭环。",
+    "query": "QC-008",
+    "documents": [],
+    "status": "ready",
+    "failure": {
+      "failure_uid": "QC-008",
+      "name": "另一批次工艺验证件试验尚未完成",
+      "part_uid": "CRK-SUP-B-03-001",
+      "engine_uid": "ENG-SUP-B-03-01",
+      "supplier_uid": "SUP-B",
+      "site_uid": "SUP-B-SITE-01",
+      "supplier_lot_uid": "LOT-SUP-B-03",
+      "design_uid": "DES-CRK-C01",
+      "failure_mode": "圆角疲劳开裂",
+      "detected_at": "2026-09-15T10:00:00+08:00",
+      "classification": "pending_test",
+      "status": "验证中",
+      "hypothesis": "C01独立留样验证改进滚压工艺，运行180万次尚未开裂，但未达到300万次目标；这不是QC-002已完成的C02验证批，不能提前判定通过。",
+      "affected_scope": "仅本故障件及有炉批证据的隔离对象；不把反向关联全部计为故障",
+      "owner": "潍柴研发+供应商质量联合演示小组",
+      "supplier_name": "鲁东精工（虚构）",
+      "part_serial": "CRK-SUP-B-03-001"
+    },
+    "candidates": [],
+    "stages": [
+      {
+        "id": "identity",
+        "title": "识别故障与实物",
+        "status": "complete",
+        "summary": "CRK-SUP-B-03-001 / 鲁东精工（虚构）",
+        "details": [
+          "故障：另一批次工艺验证件试验尚未完成",
+          "工厂：SUP-B-SITE-01；批次：LOT-SUP-B-03",
+          "故障时设计版本：DES-CRK-C01；发动机：ENG-SUP-B-03-01"
+        ],
+        "evidence": [
+          "CRK-SUP-B-03-001",
+          "LOT-SUP-B-03",
+          "ENG-SUP-B-03-01"
+        ]
+      },
+      {
+        "id": "evidence",
+        "title": "串联来源与证据",
+        "status": "complete",
+        "summary": "按精确故障键取回 1 份虚构报告与 1 条证据声明",
+        "details": [
+          "REP-QC-008-FATIGUE：设备有效运行计数1800000次，试验目标3000000次；停机检查未见裂纹。",
+          "只回放同一案例资料；发现于试车或拆机并不说明原因来自该工序。"
+        ],
+        "evidence": [
+          "REP-QC-008-FATIGUE"
+        ]
+      },
+      {
+        "id": "containment",
+        "title": "范围追溯与遏制",
+        "status": "complete",
+        "summary": "形成隔离、停发与已装机复核建议；尚未执行现场动作",
+        "details": [
+          "封存故障件，补齐身份、炉批和安装履历；已确认范围内实施遏制。",
+          "仅本故障件及有炉批证据的隔离对象；不把反向关联全部计为故障",
+          "反向关联对象是待核查影响范围，不是已确认故障件数。"
+        ],
+        "evidence": [
+          "LOT-SUP-B-03"
+        ]
+      },
+      {
+        "id": "cause",
+        "title": "发生原因与流出原因",
+        "status": "blocked",
+        "summary": "C01独立留样验证改进滚压工艺，运行180万次尚未开裂，但未达到300万次目标；这不是QC-002已完成的C02验证批，不能提前判定通过。",
+        "details": [
+          "发生原因：尚未确认",
+          "流出原因待单独验证：现有案例没有独立流出点认定，须补检测覆盖、测量系统和实际放行记录。",
+          "相似位置、同一供方、暂未断裂均不足以确认根因或责任。"
+        ],
+        "evidence": [
+          "EVD-REP-QC-008-FATIGUE"
+        ]
+      },
+      {
+        "id": "action",
+        "title": "永久措施与风险评审",
+        "status": "blocked",
+        "summary": "缺少已验证根因，保留遏制与补证任务",
+        "details": [
+          "潍柴研发+供应商质量联合演示小组",
+          "分别评估发生原因与流出机制；加检不能代替工艺根因纠正。",
+          "更改图样或工艺后复核关键特性、加工能力、测量能力和新风险。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "documents",
+        "title": "工序与受控文件修订",
+        "status": "blocked",
+        "summary": "证据不足，禁止永久文件修订与风险降分",
+        "details": [
+          "严重度S保持；制造原因不会自动改变设计参数或借用其他案例的O/D降分。",
+          "PROCESS和WORK_INSTRUCTION为本地生成草案，企业原始文件及审批尚未接入。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "execution",
+        "title": "本地沙箱执行与读回",
+        "status": "blocked",
+        "summary": "没有获证据支持的变更，不执行沙箱修改",
+        "details": [
+          "将只在 output/quality-workflow-sandbox 内写入演示文件。",
+          "现场工序、MES参数与企业受控文件没有被修改；正式执行需企业写接口、责任人审核及回执。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "verification",
+        "title": "独立样本效果验证",
+        "status": "blocked",
+        "summary": "独立样本、终点或版本证据不完整，不能判定措施验证通过",
+        "details": [
+          "这是既有报告回放，没有现场新试验；未完成的QC-008不借用其他案例结果关闭。",
+          "还需上线后的持续过程监控、复发检查与流出原因验证。"
+        ],
+        "evidence": []
+      },
+      {
+        "id": "closure",
+        "title": "本地回放完成与现场待办",
+        "status": "blocked",
+        "summary": "保持调查或验证任务开放，不自动关闭",
+        "details": [
+          "本地完成仅表示演示文件及既有样本证据已核对。",
+          "流出原因待单独验证：现有案例没有独立流出点认定，须补检测覆盖、测量系统和实际放行记录。",
+          "企业闭环仍要求正式批准、源端执行回执、培训签收和持续生产有效性验证。"
+        ],
+        "evidence": []
+      }
+    ],
+    "closure_eligible": false,
+    "production_closure_status": "blocked",
+    "sources": [
+      {
+        "title": "AIAG Automotive Core Tools",
+        "url": "https://www.aiag.org/quality/automotive-core-tools"
+      },
+      {
+        "title": "Quality-One Eight Disciplines (8D)",
+        "url": "https://quality-one.com/8d/"
+      }
+    ],
+    "root_cause": null,
+    "action": null,
+    "verification_count": 0,
+    "receipt": null
+  }
+}

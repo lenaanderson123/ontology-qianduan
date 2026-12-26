@@ -1,0 +1,4 @@
+sample,metric,value,unit,judgement
+CRK-SUP-D-01-001,圆角裂纹长度,0,mm,合格
+CRK-SUP-D-01-001,轴颈沟槽深度,0.035,mm,不合格
+CRK-SUP-D-01-001,夹杂等效尺寸,18,µm,合格

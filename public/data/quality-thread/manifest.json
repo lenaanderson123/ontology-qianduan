@@ -1,0 +1,28 @@
+{
+  "fictional": true,
+  "notice": "全部为虚构演示数据；潍柴仅作为用户指定的设计方角色，不代表真实产品、供应商或质量事件。",
+  "counts": {
+    "suppliers": 4,
+    "sites": 4,
+    "materials": 2,
+    "designs": 2,
+    "agreements": 8,
+    "lots": 20,
+    "parts": 120,
+    "engines": 60,
+    "installations": 60,
+    "reports": 32,
+    "measurements": 124,
+    "failures": 8,
+    "causes": 3,
+    "evidence": 26,
+    "actions": 3,
+    "verifications": 6,
+    "revisions": 20,
+    "risk_rows": 60,
+    "control_rows": 60,
+    "revision_links": 12,
+    "logic": 6
+  },
+  "data_sha256": "29508538908f7693f95db41c8822b18975050375350a86e00005353e3c564d45"
+}

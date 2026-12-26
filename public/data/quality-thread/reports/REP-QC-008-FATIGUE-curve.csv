@@ -1,0 +1,5 @@
+sample,metric,value,unit,judgement
+CRK-SUP-B-04-001,循环次数,1800000,次,进行中
+CRK-SUP-B-04-001,加载弯矩,4550,N·m,演示工况
+CRK-SUP-B-04-001,试验频率,35,Hz,合格
+CRK-SUP-B-04-001,载荷比R,-1,1,演示工况

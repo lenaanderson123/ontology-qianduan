@@ -1,0 +1,5 @@
+sample,metric,value,unit,judgement
+CRK-SUP-C-01-001,循环次数,2100000,次,不合格
+CRK-SUP-C-01-001,加载弯矩,4300,N·m,演示工况
+CRK-SUP-C-01-001,试验频率,35,Hz,合格
+CRK-SUP-C-01-001,载荷比R,-1,1,演示工况

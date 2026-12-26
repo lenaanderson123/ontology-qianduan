@@ -1,0 +1,5 @@
+sample,metric,value,unit,judgement
+CRK-SUP-B-01-001,圆角半径,3.02,mm,合格
+CRK-SUP-B-01-001,残余压应力,-190,MPa,不合格
+CRK-SUP-B-01-001,滚压压力,65,MPa,不合格
+CRK-SUP-B-01-001,夹杂尺寸,18,µm,合格
