@@ -1,0 +1,4790 @@
+// ============================================================
+// 质量闭环星图 — Cockpit Page Complete Source Bundle (12 Files)
+// Updated: 2026-12-26T12:09:56.285Z
+// ============================================================
+
+============================================================
+FILE: src/App.tsx (28791 bytes)
+============================================================
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Orbit, Search, Send, Volume2, VolumeX, X } from 'lucide-react';
+import { FmeaDiffView } from './components/FmeaDiffView';
+import { Galaxy3DViewport, type ProjectedStageBeacon } from './components/Galaxy3DViewport';
+import { OntologyView } from './components/OntologyView';
+import { PolarRadarMap } from './components/PolarRadarMap';
+import { QueryView } from './components/QueryView';
+import { ReportModal } from './components/ReportModal';
+import { ReportsView } from './components/ReportsView';
+import { TetherOverlay } from './components/TetherOverlay';
+import { ZenWaveOverlay } from './components/ZenWaveOverlay';
+import {
+  BottomMatrixLedger,
+  GiantCounterPanel,
+  LeftBarColumn,
+  RightEventStream,
+  TopTelemetryBand,
+  type ProgressDomUpdater,
+} from './components/VideoReplicaPanels';
+import { buildStar3DUniverse, type Star3DNode } from './lib/expandedDataset';
+import {
+  cumulativeHits,
+  getClassificationMeta,
+  hitsForPlan,
+  searchCases,
+  STAGES,
+} from './lib/qualityEngine';
+import { soundEngine } from './lib/soundEngine';
+import type {
+  OntologyData,
+  QualityFailure,
+  QualityQueriesMap,
+  QualityReport,
+  QualityThreadData,
+  ViewTab,
+  WorkflowPlan,
+} from './types/quality';
+
+const NAV_ITEMS: Array<{ id: ViewTab; label: string }> = [
+  { id: 'cockpit', label: '全景星图' },
+  { id: 'reports', label: '实验报告' },
+  { id: 'fmea', label: 'FMEA 修订' },
+  { id: 'query', label: '链路问答' },
+  { id: 'ontology', label: '本体网络' },
+];
+
+export default function App() {
+  const [data, setData] = useState<QualityThreadData | null>(null);
+  const [workflows, setWorkflows] = useState<Record<string, WorkflowPlan>>({});
+  const [queries, setQueries] = useState<QualityQueriesMap>({});
+  const [ontology, setOntology] = useState<OntologyData | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [activeTab, setActiveTab] = useState<ViewTab>('cockpit');
+  const [activeCaseId, setActiveCaseId] = useState<string>('QC-002');
+  const [activeStage, setActiveStage] = useState<number>(3);
+  const [isPlaying, setIsPlaying] = useState<boolean>(true);
+  const [speed, setSpeed] = useState<1 | 2 | 4>(1);
+  const [showFunnelCard, setShowFunnelCard] = useState<boolean>(false);
+  const [highlightKind, setHighlightKind] = useState<string | null>(null);
+  const [selectedStar, setSelectedStar] = useState<Star3DNode | null>(null);
+  const [openReport, setOpenReport] = useState<QualityReport | null>(null);
+
+  const [searchInput, setSearchInput] = useState<string>('QC-002');
+  const [promptEcho, setPromptEcho] = useState<string>('QC-002 · 滚压不足导致圆角早期疲劳');
+  const [candidates, setCandidates] = useState<QualityFailure[]>([]);
+  const [searchHint, setSearchHint] = useState<string | null>(null);
+  const [clock, setClock] = useState<string>('--:--:--');
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+  const [zenMode, setZenMode] = useState<boolean>(false);
+
+  const stageArenaRef = useRef<HTMLDivElement>(null);
+  const leftCardPortRefs = useRef<Array<HTMLElement | null>>([]);
+  const cardPortRefs = useRef<Array<HTMLElement | null>>([]);
+  const beaconsRef = useRef<ProjectedStageBeacon[]>([]);
+  const activeStageRef = useRef<number>(activeStage);
+  const scanProgressRef = useRef<number>(0.42);
+  const curveUpdaterRef = useRef<ProgressDomUpdater | null>(null);
+  const counterUpdaterRef = useRef<ProgressDomUpdater | null>(null);
+  const planRef = useRef<WorkflowPlan | null>(null);
+  const funnelTimerRef = useRef<number | null>(null);
+  const climaxHoldRef = useRef<number>(0);
+
+  const pushProgressDom = useCallback((prog: number) => {
+    scanProgressRef.current = prog;
+    curveUpdaterRef.current?.(prog);
+    counterUpdaterRef.current?.(prog);
+  }, []);
+
+  useEffect(() => {
+    activeStageRef.current = activeStage;
+  }, [activeStage]);
+
+  useEffect(() => {
+    soundEngine.setPlaying(isPlaying && activeTab === 'cockpit');
+  }, [isPlaying, activeTab]);
+
+  // Unlock Web Audio cleanly on first user interaction
+  useEffect(() => {
+    const unlock = () => soundEngine.unlock();
+    window.addEventListener('pointerdown', unlock, { once: true, passive: true });
+    window.addEventListener('keydown', unlock, { once: true, passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, []);
+
+  const toggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      soundEngine.setEnabled(next);
+      if (next) soundEngine.playClick();
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    const tick = () => {
+      setClock(
+        new Date().toLocaleTimeString('zh-CN', {
+          hour12: false,
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        })
+      );
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      fetch('/data/quality-thread/data.json').then((r) => {
+        if (!r.ok) throw new Error('质量数据读取失败');
+        return r.json();
+      }),
+      fetch('/data/quality_workflows.json').then((r) => {
+        if (!r.ok) throw new Error('工作流数据读取失败');
+        return r.json();
+      }),
+      fetch('/data/quality.json').then((r) => {
+        if (!r.ok) throw new Error('问答快照读取失败');
+        return r.json();
+      }),
+      fetch('/data/quality-thread/ontology.json').then((r) => {
+        if (!r.ok) throw new Error('本体数据读取失败');
+        return r.json();
+      }),
+    ])
+      .then(([d, wf, q, ont]) => {
+        if (cancelled) return;
+        setData(d);
+        setWorkflows(wf);
+        setQueries(q);
+        setOntology(ont);
+      })
+      .catch((err) => {
+        if (!cancelled) setLoadError(err instanceof Error ? err.message : '数据加载异常');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const onFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFs);
+    return () => document.removeEventListener('fullscreenchange', onFs);
+  }, []);
+
+  const universe = useMemo(() => (data ? buildStar3DUniverse(data) : null), [data]);
+  const plan = workflows[activeCaseId] || null;
+  useEffect(() => {
+    planRef.current = plan;
+  }, [plan]);
+
+  const hitsByStage = useMemo(() => hitsForPlan(data, plan), [data, plan]);
+  const cumulativeSet = useMemo(() => cumulativeHits(hitsByStage, activeStage), [hitsByStage, activeStage]);
+  const caseReports = useMemo(
+    () => (data?.reports || []).filter((r) => r.failure_uid === activeCaseId),
+    [data, activeCaseId]
+  );
+  const caseMeasurements = useMemo(() => {
+    const ids = new Set(caseReports.map((r) => r.report_uid));
+    return (data?.measurements || []).filter((m) => ids.has(m.report_uid));
+  }, [data, caseReports]);
+
+  // Brief auto-flash helper when user sends a new prompt or cycle climaxes (mimics video 00:00 / 00:21!)
+  const flashFunnelBriefly = useCallback(() => {
+    if (funnelTimerRef.current) window.clearTimeout(funnelTimerRef.current);
+    setShowFunnelCard(true);
+    soundEngine.playFunnelClimax();
+    funnelTimerRef.current = window.setTimeout(() => {
+      setShowFunnelCard(false);
+    }, 2200);
+  }, []);
+
+  // Master synchronized 60fps timeline: ONE rAF drives 3D shader uniform, top emerald curve, and giant green counter!
+  useEffect(() => {
+    if (!isPlaying || !plan || activeTab !== 'cockpit') return;
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      pushProgressDom(1);
+      setActiveStage(STAGES.length - 1);
+      return;
+    }
+
+    let raf = 0;
+    let lastTime = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (climaxHoldRef.current > 0) {
+        climaxHoldRef.current -= dt;
+        if (climaxHoldRef.current <= 0) {
+          pushProgressDom(0.02);
+          activeStageRef.current = 0;
+          setActiveStage(0);
+        }
+      } else {
+        const durationSec = 16 / speed;
+        const next = scanProgressRef.current + dt / durationSec;
+        if (next >= 1) {
+          pushProgressDom(1);
+          if (activeStageRef.current !== STAGES.length - 1) {
+            activeStageRef.current = STAGES.length - 1;
+            setActiveStage(STAGES.length - 1);
+          }
+          climaxHoldRef.current = 2.4;
+          flashFunnelBriefly();
+        } else {
+          pushProgressDom(next);
+          const stageIdx = Math.min(STAGES.length - 1, Math.floor(next * STAGES.length));
+          if (stageIdx !== activeStageRef.current) {
+            activeStageRef.current = stageIdx;
+            setActiveStage(stageIdx);
+            const blk = planRef.current?.stages?.[stageIdx]?.status === 'blocked';
+            soundEngine.playStageTick(stageIdx, blk);
+          }
+        }
+      }
+
+      raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [isPlaying, speed, plan, activeTab, flashFunnelBriefly, pushProgressDom]);
+
+  useEffect(() => {
+    return () => {
+      if (funnelTimerRef.current) window.clearTimeout(funnelTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedStar(null);
+        setCandidates([]);
+        setOpenReport(null);
+        setShowFunnelCard(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const handleSelectCase = useCallback(
+    (caseId: string, resetToStart = true, customPrompt?: string) => {
+      setActiveCaseId(caseId);
+      setSearchInput(caseId);
+      const name = workflows[caseId]?.failure?.name || '';
+      setPromptEcho(customPrompt || (name ? `${caseId} · ${name}` : caseId));
+      setCandidates([]);
+      setSearchHint(null);
+      setSelectedStar(null);
+      setHighlightKind(null);
+      if (resetToStart) {
+        climaxHoldRef.current = 0;
+        pushProgressDom(0.03);
+        activeStageRef.current = 0;
+        setActiveStage(0);
+        setIsPlaying(true);
+        soundEngine.playSearchLaunch();
+        flashFunnelBriefly();
+      }
+    },
+    [workflows, flashFunnelBriefly, pushProgressDom]
+  );
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchInput.trim();
+    if (!data || !q) return;
+    const result = searchCases(q, data, workflows);
+    if (result.exact) {
+      handleSelectCase(result.exact, true, q);
+      setActiveTab('cockpit');
+    } else if (result.candidates.length > 0) {
+      setCandidates(result.candidates);
+      setSearchHint(`找到 ${result.candidates.length} 个关联案例`);
+    } else {
+      const lower = q.toLowerCase();
+      const smartId =
+        lower.includes('夹杂') || lower.includes('材料')
+          ? 'QC-003'
+          : lower.includes('设计') || lower.includes('连杆')
+          ? 'QC-001'
+          : lower.includes('拉伤')
+          ? 'QC-004'
+          : lower.includes('微裂纹')
+          ? 'QC-005'
+          : lower.includes('超声')
+          ? 'QC-006'
+          : lower.includes('缺口') || lower.includes('序列号')
+          ? 'QC-007'
+          : lower.includes('验证')
+          ? 'QC-008'
+          : 'QC-002';
+      handleSelectCase(smartId, true, q);
+      setActiveTab('cockpit');
+    }
+  };
+
+  const handleToggleFullscreen = useCallback(() => {
+    const el = stageArenaRef.current;
+    if (!el) return;
+    if (!document.fullscreenElement) el.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.().catch(() => {});
+  }, []);
+
+  const handleBeaconsFrame = useCallback((beacons: ProjectedStageBeacon[]) => {
+    beaconsRef.current = beacons;
+  }, []);
+
+  const allCaseIds = useMemo(() => Object.keys(workflows).sort(), [workflows]);
+
+  const jumpToStage = useCallback((idx: number) => {
+    climaxHoldRef.current = 0;
+    const clamped = Math.max(0, Math.min(STAGES.length - 1, idx));
+    pushProgressDom(Math.min(0.99, (clamped + 0.85) / STAGES.length));
+    activeStageRef.current = clamped;
+    setActiveStage(clamped);
+    setIsPlaying(false);
+    const blk = planRef.current?.stages?.[clamped]?.status === 'blocked';
+    soundEngine.playStageTick(clamped, blk);
+  }, [pushProgressDom]);
+
+  if (loadError) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-[#03060a] p-6 text-center">
+        <div className="rounded-sm border border-rose-500/40 bg-[#0d080c] p-6">
+          <h1 className="font-display text-lg font-semibold text-rose-400">数据加载失败</h1>
+          <p className="mt-2 font-mono-tech text-xs text-slate-300">{loadError}</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-screen flex-col overflow-hidden bg-[#03060a] text-[#dce8f2]">
+      {/* Thin Crisp Top Header (40px) */}
+      <header className="relative z-30 flex h-10 shrink-0 items-center justify-between gap-4 border-b border-cyan-500/20 bg-[#040911] px-3">
+        <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
+          <Orbit className="h-4 w-4 text-cyan-400" />
+          <span className="font-display text-sm font-bold tracking-wide text-white">
+            质量闭环星图
+          </span>
+          <span className="hidden font-mono-tech text-[10px] text-slate-500 sm:inline">
+            · {activeCaseId} · {universe?.nodes.length.toLocaleString() || '1,508'} 节点
+          </span>
+        </div>
+
+        <nav className="hidden items-center gap-1 md:flex" aria-label="主导航">
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveTab(item.id)}
+              className={`border-b-2 px-2.5 py-2.5 text-[11.5px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === item.id
+                  ? 'border-cyan-400 text-cyan-200'
+                  : 'border-transparent text-slate-400 hover:text-white'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <form onSubmit={handleSearchSubmit} className="flex items-center">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-500" />
+              <input
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="输入 QC-002 或 故障信息"
+                className="w-36 rounded-xs border border-cyan-500/28 bg-[#020509] py-1 pl-6 pr-2 font-mono-tech text-[11px] text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none sm:w-52"
+              />
+            </div>
+            <button
+              type="submit"
+              className="ml-1 flex items-center gap-1 rounded-xs border border-emerald-400/55 bg-emerald-500/18 px-2.5 py-1 text-[11px] font-medium text-emerald-100 hover:bg-emerald-500/28 whitespace-nowrap cursor-pointer"
+            >
+              <Send className="h-2.5 w-2.5" />
+              追踪
+            </button>
+          </form>
+          <button
+            type="button"
+            onClick={toggleSound}
+            className={`flex items-center justify-center rounded-xs border p-1 transition-colors cursor-pointer ${
+              soundEnabled
+                ? 'border-cyan-400/45 bg-cyan-500/12 text-cyan-200 hover:bg-cyan-500/22'
+                : 'border-slate-700 bg-slate-900/60 text-slate-500 hover:text-white'
+            }`}
+            aria-label={soundEnabled ? '静音' : '开启音效'}
+            title={soundEnabled ? '关闭音效' : '开启音效'}
+          >
+            {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+          </button>
+          <time className="hidden font-mono-tech text-[11px] text-emerald-400 lg:block whitespace-nowrap">
+            {clock}
+          </time>
+        </div>
+
+        {(candidates.length > 0 || searchHint) && (
+          <div className="absolute right-3 top-11 z-40 w-[min(92vw,380px)] rounded-xs border border-amber-400/50 bg-[#050b13] p-2.5 shadow-2xl">
+            <div className="mb-1.5 flex items-center justify-between font-mono-tech text-[10px] text-amber-300">
+              <span>{searchHint}</span>
+              <button
+                type="button"
+                onClick={() => { setCandidates([]); setSearchHint(null); }}
+                className="text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="space-y-1">
+              {candidates.map((f) => {
+                const meta = getClassificationMeta(f.classification);
+                return (
+                  <button
+                    key={f.failure_uid}
+                    type="button"
+                    onClick={() => {
+                      handleSelectCase(f.failure_uid, true);
+                      setActiveTab('cockpit');
+                    }}
+                    className="flex w-full items-center justify-between rounded-xs border border-slate-800 bg-[#07111e] px-2.5 py-1.5 text-left hover:border-cyan-400/60 cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-mono-tech text-[11px] font-semibold text-white">
+                        {f.failure_uid}
+                        <span className="ml-2 font-normal" style={{ color: meta.color }}>{meta.label}</span>
+                      </div>
+                      <div className="truncate text-[11px] text-slate-300">{f.name}</div>
+                    </div>
+                    <span className="font-mono-tech text-[10px] text-cyan-300">→</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Main Content */}
+      <main className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+        {!data || !universe ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3">
+            <Orbit className="h-8 w-8 animate-spin text-cyan-400" />
+            <div className="font-mono-tech text-xs text-cyan-200/80">正在渲染 3D 蒲公英星图与 1,508 条记录…</div>
+          </div>
+        ) : activeTab === 'cockpit' ? (
+          zenMode ? (
+            <div
+              ref={stageArenaRef}
+              className="relative h-full min-h-0 w-full flex-1 overflow-hidden bg-[#020408]"
+            >
+              <Galaxy3DViewport
+                nodes={universe.nodes}
+                edges={universe.edges}
+                stageCentroids={universe.stageCentroids}
+                hitsByStage={hitsByStage}
+                cumulativeCount={cumulativeSet.size}
+                activeStage={activeStage}
+                scanProgressRef={scanProgressRef}
+                plan={plan}
+                highlightKind={highlightKind}
+                selectedStarKey={selectedStar?.key || null}
+                onSelectStar={(st) => setSelectedStar(st)}
+                onStageBeaconsFrame={handleBeaconsFrame}
+                showFunnelCard={showFunnelCard}
+                onDismissFunnel={() => setShowFunnelCard(false)}
+                onToggleFunnel={() => setShowFunnelCard((v) => !v)}
+                isFullscreen={isFullscreen}
+                onToggleFullscreen={handleToggleFullscreen}
+                zenMode={zenMode}
+                onToggleZen={() => setZenMode((v) => !v)}
+              />
+
+              {/* Full-bleed graceful coral/stage wave ribbon cutting smoothly through the 3D sphere */}
+              <ZenWaveOverlay
+                activeStageRef={activeStageRef}
+                planRef={planRef}
+                beaconsRef={beaconsRef}
+              />
+
+              {/* Whisper-minimal bottom stage HUD (zero boxy panels, zero clutter) */}
+              <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex items-center justify-between px-4">
+                <div className="pointer-events-auto flex items-center gap-2.5 font-mono-tech text-[10.5px] text-slate-400">
+                  <span className="text-white/90">{activeCaseId}</span>
+                  <span className="text-slate-600">·</span>
+                  <span style={{ color: plan?.stages?.[activeStage]?.status === 'blocked' ? '#fb7185' : STAGES[activeStage]?.color || '#facc15' }}>
+                    0{activeStage + 1} {STAGES[activeStage]?.shortLabel}
+                  </span>
+                  <div className="ml-1 hidden items-center gap-1.5 sm:flex">
+                    {STAGES.map((st, idx) => {
+                      const isCur = idx === activeStage;
+                      const blk = plan?.stages?.[idx]?.status === 'blocked';
+                      return (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => jumpToStage(idx)}
+                          title={`0${idx + 1} ${st.shortLabel}`}
+                          className="h-1.5 rounded-full transition-all duration-200 cursor-pointer"
+                          style={{
+                            width: isCur ? '18px' : '6px',
+                            backgroundColor: isCur
+                              ? (blk ? '#fb7185' : st.color)
+                              : idx < activeStage
+                              ? `${st.color}88`
+                              : 'rgba(148,163,184,0.28)',
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="pointer-events-auto flex items-center gap-2 font-mono-tech text-[10px]">
+                  <button
+                    type="button"
+                    onClick={() => setIsPlaying((v) => !v)}
+                    className="rounded-xs border border-white/12 bg-[#060c14]/75 px-2 py-0.5 text-slate-300 hover:border-cyan-400 hover:text-white cursor-pointer"
+                  >
+                    {isPlaying ? '暂停' : '播放'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      climaxHoldRef.current = 0;
+                      pushProgressDom(0.02);
+                      activeStageRef.current = 0;
+                      setActiveStage(0);
+                      setIsPlaying(true);
+                      flashFunnelBriefly();
+                    }}
+                    className="rounded-xs border border-white/12 bg-[#060c14]/75 px-2 py-0.5 text-slate-300 hover:border-cyan-400 hover:text-white cursor-pointer"
+                  >
+                    重播
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div
+              ref={stageArenaRef}
+              className="flex h-full min-h-0 flex-col gap-1.5 overflow-y-auto bg-[#03060a] p-1.5 lg:overflow-hidden"
+            >
+              {/* BAND 1: Upper 4-Panel Dense Telemetry Strip */}
+              <TopTelemetryBand
+                plan={plan}
+                activeStage={activeStage}
+                updaterRef={curveUpdaterRef}
+                measurements={caseMeasurements}
+              />
+
+              {/* BAND 2: Middle Hero Stage (Left 1:1 Stage Pools | Center 3D Starburst | Right 1:1 Event Stream) */}
+              <div className="grid min-h-[380px] flex-1 grid-cols-1 gap-1.5 overflow-hidden lg:min-h-0 lg:grid-cols-[235px_1fr_265px] xl:grid-cols-[260px_1fr_295px]">
+                <LeftBarColumn
+                  categoryTotals={universe.categoryTotals}
+                  hitsByStage={hitsByStage}
+                  activeStage={activeStage}
+                  plan={plan}
+                  scanProgressRef={scanProgressRef}
+                  onSelectStage={jumpToStage}
+                  leftCardPortRefs={leftCardPortRefs}
+                />
+
+                <div className="relative h-full min-h-[320px] overflow-hidden rounded-xs border border-cyan-500/18">
+                  <Galaxy3DViewport
+                    nodes={universe.nodes}
+                    edges={universe.edges}
+                    stageCentroids={universe.stageCentroids}
+                    hitsByStage={hitsByStage}
+                    cumulativeCount={cumulativeSet.size}
+                    activeStage={activeStage}
+                    scanProgressRef={scanProgressRef}
+                    plan={plan}
+                    highlightKind={highlightKind}
+                    selectedStarKey={selectedStar?.key || null}
+                    onSelectStar={(st) => setSelectedStar(st)}
+                    onStageBeaconsFrame={handleBeaconsFrame}
+                    showFunnelCard={showFunnelCard}
+                    onDismissFunnel={() => setShowFunnelCard(false)}
+                    onToggleFunnel={() => setShowFunnelCard((v) => !v)}
+                    isFullscreen={isFullscreen}
+                    onToggleFullscreen={handleToggleFullscreen}
+                    zenMode={zenMode}
+                    onToggleZen={() => setZenMode((v) => !v)}
+                  />
+                </div>
+
+                <RightEventStream
+                  promptText={promptEcho}
+                  plan={plan}
+                  activeStage={activeStage}
+                  hitsByStage={hitsByStage}
+                  scanProgressRef={scanProgressRef}
+                  onSelectStage={jumpToStage}
+                  cardPortRefs={cardPortRefs}
+                />
+              </div>
+
+              {/* BAND 3: Lower 3-Column Bento Floor (Polar Radar | Dense Measurement Ledger | Giant Emerald Counter) */}
+              <div className="grid h-[156px] shrink-0 grid-cols-1 gap-1.5 lg:grid-cols-[235px_1fr_265px] xl:grid-cols-[260px_1fr_295px]">
+                <PolarRadarMap
+                  activeStage={activeStage}
+                  plan={plan}
+                  hitsByStage={hitsByStage}
+                  onSelectStage={jumpToStage}
+                />
+
+                <BottomMatrixLedger
+                  measurements={caseMeasurements}
+                  reports={caseReports}
+                  onOpenReport={(r) => setOpenReport(r)}
+                />
+
+                <GiantCounterPanel
+                  updaterRef={counterUpdaterRef}
+                  totalUniverse={universe.nodes.length}
+                  hitsByStage={hitsByStage}
+                  activeStage={activeStage}
+                  isPlaying={isPlaying}
+                  speed={speed}
+                  onTogglePlay={() => setIsPlaying((v) => !v)}
+                  onReplay={() => {
+                    climaxHoldRef.current = 0;
+                    pushProgressDom(0.02);
+                    activeStageRef.current = 0;
+                    setActiveStage(0);
+                    setIsPlaying(true);
+                    flashFunnelBriefly();
+                  }}
+                  onStepNext={() => {
+                    jumpToStage((activeStage + 1) % STAGES.length);
+                  }}
+                  onChangeSpeed={(s) => setSpeed(s)}
+                />
+              </div>
+
+              {/* Live 60fps Bidirectional Glowing SVG Tether Bridge: LEFT[active] -> 3D Beacon <- RIGHT[active] */}
+              <TetherOverlay
+                activeStageRef={activeStageRef}
+                planRef={planRef}
+                leftCardPortRefs={leftCardPortRefs}
+                cardPortRefs={cardPortRefs}
+                beaconsRef={beaconsRef}
+              />
+            </div>
+          )
+        ) : activeTab === 'reports' ? (
+          <ReportsView
+            reports={data.reports}
+            measurements={data.measurements}
+            activeCaseId={activeCaseId}
+            onOpenReport={(r) => setOpenReport(r)}
+          />
+        ) : activeTab === 'fmea' ? (
+          <FmeaDiffView
+            plan={plan}
+            activeCaseId={activeCaseId}
+            allCaseIds={allCaseIds}
+            onSelectCase={(cid) => handleSelectCase(cid, false)}
+          />
+        ) : activeTab === 'query' ? (
+          <QueryView queries={queries} activeCaseId={activeCaseId} />
+        ) : (
+          <OntologyView ontology={ontology} />
+        )}
+      </main>
+
+      <ReportModal
+        report={openReport}
+        measurements={data?.measurements || []}
+        onClose={() => setOpenReport(null)}
+      />
+    </div>
+  );
+}
+
+
+============================================================
+FILE: src/components/Galaxy3DViewport.tsx (51114 bytes)
+============================================================
+import React, { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { Crosshair, LayoutGrid, Maximize2, Minimize2, Pause, Play, RotateCcw, Sparkles, X } from 'lucide-react';
+import type { Star3DNode } from '../lib/expandedDataset';
+import { STAGES } from '../lib/qualityEngine';
+import type { WorkflowPlan } from '../types/quality';
+
+export interface ProjectedStageBeacon {
+  idx: number;
+  x: number;
+  y: number;
+  visible: boolean;
+  z: number;
+}
+
+interface Galaxy3DViewportProps {
+  nodes: Star3DNode[];
+  edges: Array<{ a: number; b: number; stageIdx: number; isCoreEdge: boolean }>;
+  stageCentroids: Array<{ x: number; y: number; z: number }>;
+  hitsByStage: Array<Set<string>>;
+  cumulativeCount: number;
+  activeStage: number;
+  scanProgressRef: React.MutableRefObject<number>;
+  plan: WorkflowPlan | null;
+  highlightKind: string | null;
+  selectedStarKey: string | null;
+  onSelectStar: (star: Star3DNode | null) => void;
+  onStageBeaconsFrame: (beacons: ProjectedStageBeacon[]) => void;
+  showFunnelCard: boolean;
+  onDismissFunnel: () => void;
+  onToggleFunnel: () => void;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
+  zenMode?: boolean;
+  onToggleZen?: () => void;
+}
+
+const _tmpVec = new THREE.Vector3();
+const _tmpColor = new THREE.Color();
+
+const _coolDot = new THREE.Color('#38bdf8');
+const _emeraldArc = new THREE.Color('#34d399');
+const _cyanArc = new THREE.Color('#22d3ee');
+const _goldHot = new THREE.Color('#fef08a');
+const _goldBright = new THREE.Color('#facc15');
+const _amberEdge = new THREE.Color('#f59e0b');
+const _dimCol = new THREE.Color('#1e293b');
+const _white = new THREE.Color('#ffffff');
+
+// ------------------------------------------------------------------
+// EXACT VIDEO STAR SPHERE (NO outer rings, NO bubble shell!):
+// - LEFT hemisphere: pure small twinkling silver/white/ice-blue dots
+// - RIGHT hemisphere: crisp blazing 24K golden-yellow sparkling pearls
+//   mounted at the tips of sweeping golden radial rays!
+// ------------------------------------------------------------------
+const STAR_VERT = `
+  attribute float aSize;
+  attribute vec3 aColor;
+  attribute float aAlpha;
+  attribute float aFireOrder;
+  attribute float aIsWarm;
+  attribute float aLocked;
+  uniform float uPixelRatio;
+  uniform float uScanProg;
+  uniform float uTime;
+  varying vec3 vColor;
+  varying float vAlpha;
+  varying float vGlint;
+  varying float vSide;
+
+  void main() {
+    float startT = aFireOrder * 0.78;
+    float shoot = clamp((uScanProg - startT) / 0.16, 0.0, 1.0);
+    float eased = 1.0 - pow(1.0 - shoot, 3.0);
+
+    // Right-side stars shoot out along their rays from core -> full radius;
+    // Left-side dots stay gently suspended as a delicate twinkling spherical mist!
+    float ext = mix(1.0, max(0.06, eased), aIsWarm * (1.0 - aLocked));
+    vec3 displaced = position * ext;
+
+    vec4 mvPos = modelViewMatrix * vec4(displaced, 1.0);
+    float dist = max(6.0, -mvPos.z);
+
+    // True 3D spherical normal relative to orb center (0,0,0) in view space!
+    vec4 mvCenter = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+    vec3 sphN = normalize(mvPos.xyz - mvCenter.xyz + vec3(0.0001));
+    // Aggressive front-vs-back hemisphere separation -> instant unmistakable 3D volume!
+    float facing = clamp(sphN.z * 0.5 + 0.5, 0.0, 1.0);
+    float frontPop = pow(facing, 2.2);
+    // Real directional 3D sunlight + glossy Blinn-Phong specular dome highlight
+    vec3 lightDir = normalize(vec3(0.36, 0.40, 0.84));
+    float lambert = clamp(dot(sphN, lightDir), 0.0, 1.0);
+    float spec = pow(clamp(dot(sphN, normalize(vec3(0.28, 0.34, 0.90))), 0.0, 1.0), 6.0);
+    float depth = clamp((38.0 - dist) / 22.0, 0.0, 1.0);
+
+    // Clean vertical split: LEFT small twinkling silver/ice dots, RIGHT blazing 24K golden burst!
+    float side = smoothstep(-2.0, 1.8, mvPos.x);
+    vSide = side;
+
+    // Delicate intermittent sparkle twinkle (gold coin shimmer on right, crisp starlight on left)
+    float w = sin(uTime * (2.5 + fract(aFireOrder * 17.3) * 2.8) + aFireOrder * 47.0);
+    float glint = pow(max(0.0, w), 9.5) * (0.15 + 0.85 * frontPop);
+    float spark = (shoot > 0.02 && shoot < 0.99) ? (1.0 - abs(shoot - 0.5) * 1.8) : 0.0;
+    vGlint = clamp(glint + spark * 0.7 * side, 0.0, 1.0);
+
+    // Deeply shaded rear hemisphere + luminous gleaming front-upper dome!
+    float shade = 0.09 + 0.28 * frontPop + 0.58 * lambert + 0.42 * spec;
+    vec3 coolCol = mix(vec3(0.45, 0.74, 0.98), vec3(0.95, 0.98, 1.0), fract(aFireOrder * 11.3)) * shade;
+    vec3 goldCol = mix(vec3(1.0, 0.62, 0.02), vec3(1.0, 0.90, 0.20), fract(aFireOrder * 13.7)) * (0.18 + 0.92 * shade);
+    vec3 baseCol = mix(coolCol, goldCol, side);
+    vec3 litCol = mix(baseCol, mix(vec3(1.0), vec3(1.0, 0.97, 0.58), side), clamp(vGlint * 0.78 + spec * 0.28, 0.0, 1.0));
+
+    vColor = mix(litCol, aColor, aLocked * 0.75);
+
+    // Strong 3D perspective size pop: tiny recessed rear dots, bold gleaming foreground pearls!
+    float perspScale = 0.26 + pow(facing, 1.65) * 1.24;
+    float leftSize = aSize * 0.64 + glint * 2.4;
+    float rightSize = aSize * 1.22 + vGlint * 5.0;
+    float sizeFinal = mix(leftSize, rightSize, side) * perspScale + (aLocked * 2.0);
+
+    // Strongly dim far hemisphere so front curvature pops unmistakably in 3D
+    float leftAlpha = 0.06 + frontPop * 0.90 + glint * 0.48;
+    float rightAlpha = (0.08 + frontPop * 0.92) * mix(0.32, 1.0, eased) + vGlint * 0.5;
+    vAlpha = clamp(mix(mix(leftAlpha, rightAlpha, side), 1.0, aLocked), 0.0, 1.0);
+
+    gl_PointSize = clamp(sizeFinal * uPixelRatio * (44.0 / dist), 1.0, 26.0 + depth * 2.0);
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+const STAR_FRAG = `
+  varying vec3 vColor;
+  varying float vAlpha;
+  varying float vGlint;
+  varying float vSide;
+  void main() {
+    vec2 uv = gl_PointCoord - vec2(0.5);
+    float d = length(uv);
+    if (d > 0.5) discard;
+
+    float core = smoothstep(0.28, 0.0, d);
+    float halo = pow(max(0.0, 1.0 - d * 2.0), 2.1);
+    // Crisp 4-point coin star-flare when glinting!
+    float starX = max(0.0, 1.0 - abs(uv.y) * 10.0) * max(0.0, 1.0 - abs(uv.x) * 2.1);
+    float starY = max(0.0, 1.0 - abs(uv.x) * 10.0) * max(0.0, 1.0 - abs(uv.y) * 2.1);
+    float flare = pow(max(starX, starY), 1.8) * vGlint;
+
+    vec3 centerTint = mix(vec3(0.95, 0.98, 1.0), vec3(1.0, 0.95, 0.55), vSide);
+    vec3 col = mix(vColor, centerTint, core * 0.65 + flare * 0.5);
+    float boost = mix(1.05, 1.32, vSide) + flare * 0.55;
+    gl_FragColor = vec4(col * boost, clamp((core * 1.0 + halo * 0.62 + flare * 0.85) * vAlpha, 0.0, 1.0));
+  }
+`;
+
+// ------------------------------------------------------------------
+// LEFT SMALL TWINKLING MIST DOTS (950 extra delicate pinpoint stars!)
+// Pure spherical dot cloud with zero lines — exact video left half!
+// ------------------------------------------------------------------
+const MIST_VERT = `
+  attribute float aSize;
+  attribute float aPhase;
+  uniform float uPixelRatio;
+  uniform float uTime;
+  varying vec3 vColor;
+  varying float vAlpha;
+  varying float vGlint;
+  varying float vSide;
+  void main() {
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vec4 mvCenter = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+    vec3 sphN = normalize(mvPos.xyz - mvCenter.xyz + vec3(0.0001));
+    float facing = clamp(sphN.z * 0.5 + 0.5, 0.0, 1.0);
+    float frontPop = pow(facing, 2.2);
+    float lambert = clamp(dot(sphN, normalize(vec3(0.36, 0.40, 0.84))), 0.0, 1.0);
+    float spec = pow(clamp(dot(sphN, normalize(vec3(0.28, 0.34, 0.90))), 0.0, 1.0), 6.0);
+    float dist = max(6.0, -mvPos.z);
+
+    float side = smoothstep(-2.0, 1.8, mvPos.x);
+    vSide = side;
+
+    float w = sin(uTime * (2.2 + fract(aPhase * 0.43) * 3.0) + aPhase * 5.7);
+    float glint = pow(max(0.0, w), 10.5) * (0.12 + 0.88 * frontPop);
+    vGlint = glint;
+
+    float shade = 0.07 + 0.34 * frontPop + 0.66 * lambert + 0.50 * spec;
+    vec3 coolC = mix(vec3(0.45, 0.78, 1.0), vec3(0.96, 0.99, 1.0), fract(aPhase * 0.31)) * shade;
+    vec3 goldC = mix(vec3(1.0, 0.65, 0.04), vec3(1.0, 0.91, 0.24), fract(aPhase * 0.67)) * (0.14 + 0.94 * shade);
+    vColor = mix(coolC, goldC, side);
+
+    float baseA = mix(0.025 + frontPop * 0.56, 0.035 + frontPop * 0.62, side);
+    vAlpha = clamp(baseA + glint * 0.52, 0.0, 1.0);
+    float sz = aSize * mix(0.58, 1.02, side) * (0.24 + pow(facing, 1.65) * 1.24) + glint * 2.8;
+    gl_PointSize = clamp(sz * uPixelRatio * (40.0 / dist), 1.0, 14.0);
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+const MIST_FRAG = `
+  varying vec3 vColor;
+  varying float vAlpha;
+  varying float vGlint;
+  varying float vSide;
+  void main() {
+    vec2 uv = gl_PointCoord - vec2(0.5);
+    float d = length(uv);
+    if (d > 0.5) discard;
+    float core = smoothstep(0.32, 0.0, d);
+    float halo = pow(max(0.0, 1.0 - d * 2.0), 2.2);
+    float starX = max(0.0, 1.0 - abs(uv.y) * 9.5) * max(0.0, 1.0 - abs(uv.x) * 2.1);
+    float starY = max(0.0, 1.0 - abs(uv.x) * 9.5) * max(0.0, 1.0 - abs(uv.y) * 2.1);
+    float flare = pow(max(starX, starY), 1.9) * vGlint;
+    vec3 tint = mix(vec3(0.95, 0.98, 1.0), vec3(1.0, 0.96, 0.58), vSide);
+    vec3 col = mix(vColor, tint, core * 0.55 + flare * 0.45);
+    gl_FragColor = vec4(col * (1.12 + flare * 0.5), clamp((core + halo * 0.55 + flare * 0.78) * vAlpha, 0.0, 1.0));
+  }
+`;
+
+// ------------------------------------------------------------------
+// RIGHT-SIDE GOLDEN RADIAL RAYS ONLY ("左边是小的闪的点，右边有线"!)
+// Left side is cleanly masked out by smoothstep(-1.5, 2.2, mvPos.x)
+// ------------------------------------------------------------------
+const SPOKE_VERT = `
+  attribute float aEndFlag;
+  attribute float aFireOrder;
+  attribute float aVisible;
+  attribute float aLocked;
+  attribute vec3 aColor;
+  attribute float aBaseAlpha;
+  uniform float uScanProg;
+  varying vec3 vColor;
+  varying float vAlpha;
+
+  void main() {
+    float startT = aFireOrder * 0.78;
+    float shoot = clamp((uScanProg - startT) / 0.16, 0.0, 1.0);
+    float eased = 1.0 - pow(1.0 - shoot, 3.0);
+
+    float tipExt = mix(max(0.04, eased), 1.0, aLocked);
+    float mult = mix(0.03, tipExt, aEndFlag);
+
+    vec3 p = position * mult;
+    vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
+    vec4 mvTip = modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * mvPos;
+
+    // Mask lines boldly to the RIGHT hemisphere, with whisper-soft faint depth near the inner left core!
+    float rightMask = smoothstep(-2.4, 2.2, mvTip.x);
+    float innerLeft = (1.0 - rightMask) * smoothstep(11.5, 2.5, length(position)) * 0.14;
+    float spark = (shoot > 0.02 && shoot < 0.99) ? (1.0 - abs(shoot - 0.5) * 1.8) : 0.0;
+
+    // Layered molten gold ray (warm bright core -> rich amber-gold outer tip; subtle cool silver if innerLeft)
+    vec3 goldRay = mix(vec3(1.0, 0.92, 0.48), vec3(1.0, 0.66, 0.06), aEndFlag);
+    vec3 silverRay = vec3(0.72, 0.86, 1.0);
+    vColor = mix(mix(silverRay, goldRay, rightMask), aColor, aLocked * 0.72);
+
+    float dist = max(8.0, -mvPos.z);
+    float depth = clamp((54.0 - dist) / 36.0, 0.0, 1.0);
+    float endMul = mix(0.28, 1.0 + spark * 0.55, aEndFlag);
+    float vis = max(aVisible * max(rightMask, innerLeft), aLocked);
+    vAlpha = clamp(aBaseAlpha * endMul * (0.40 + depth * 0.60) * vis * max(mix(0.45, 1.0, eased), aLocked), 0.0, 1.0);
+  }
+`;
+
+const SPOKE_FRAG = `
+  varying vec3 vColor;
+  varying float vAlpha;
+  void main() {
+    if (vAlpha < 0.008) discard;
+    gl_FragColor = vec4(vColor * 1.18, vAlpha);
+  }
+`;
+
+const ARC_VERT = `
+  attribute vec3 aColor;
+  attribute float aAlpha;
+  varying vec3 vColor;
+  varying float vAlpha;
+  void main() {
+    vColor = aColor;
+    vAlpha = aAlpha;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const ARC_FRAG = `
+  varying vec3 vColor;
+  varying float vAlpha;
+  void main() {
+    if (vAlpha < 0.01) discard;
+    gl_FragColor = vec4(vColor, vAlpha);
+  }
+`;
+
+// Crisp concentric target-ring halo markers for key milestone nodes (seen in reference frame)
+const RING_VERT = `
+  attribute float aSize;
+  attribute vec3 aColor;
+  attribute float aPhase;
+  uniform float uPixelRatio;
+  uniform float uTime;
+  varying vec3 vColor;
+  varying float vPulse;
+  void main() {
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    float dist = max(8.0, -mvPos.z);
+    vColor = aColor;
+    vPulse = 0.65 + 0.35 * sin(uTime * 2.2 + aPhase);
+    gl_PointSize = clamp(aSize * uPixelRatio * (38.0 / dist), 6.0, 26.0);
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+const RING_FRAG = `
+  varying vec3 vColor;
+  varying float vPulse;
+  void main() {
+    vec2 uv = gl_PointCoord - vec2(0.5);
+    float d = length(uv);
+    if (d > 0.5) discard;
+    float outerRing = smoothstep(0.055, 0.0, abs(d - 0.38));
+    float midGlow = smoothstep(0.24, 0.0, d) * 0.38;
+    float centerDot = smoothstep(0.11, 0.0, d);
+    float a = (outerRing * 0.78 + midGlow + centerDot) * vPulse;
+    vec3 col = mix(vColor, vec3(1.0, 0.98, 0.85), centerDot * 0.7);
+    gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
+  }
+`;
+
+export const Galaxy3DViewport: React.FC<Galaxy3DViewportProps> = ({
+  nodes,
+  edges,
+  stageCentroids,
+  hitsByStage,
+  cumulativeCount,
+  activeStage,
+  scanProgressRef,
+  plan,
+  highlightKind,
+  selectedStarKey,
+  onSelectStar,
+  onStageBeaconsFrame,
+  showFunnelCard,
+  onDismissFunnel,
+  onToggleFunnel,
+  isFullscreen = false,
+  onToggleFullscreen,
+  zenMode = false,
+  onToggleZen,
+}) => {
+  const mountRef = useRef<HTMLDivElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [autoRotate, setAutoRotate] = useState(true);
+  const [hoveredStar, setHoveredStar] = useState<{ star: Star3DNode; x: number; y: number } | null>(null);
+
+  const autoRotateRef = useRef(true);
+  const activeStageRef = useRef(activeStage);
+  const onBeaconsRef = useRef(onStageBeaconsFrame);
+  const onSelectStarRef = useRef(onSelectStar);
+  const controlsRef = useRef<OrbitControls | null>(null);
+  const resetAnimRef = useRef(false);
+  const activeReticleRef = useRef<HTMLDivElement>(null);
+  const hoverIdRef = useRef<string | null>(null);
+
+  const gpuRef = useRef<{
+    starGeo: THREE.BufferGeometry;
+    spokeGeo: THREE.BufferGeometry;
+    arcGeo: THREE.BufferGeometry;
+    activeEdges: Array<{ a: number; b: number; stageIdx: number; isCoreEdge: boolean }>;
+    isWarm: Uint8Array;
+    hasSpoke: Uint8Array;
+  } | null>(null);
+
+  useEffect(() => { autoRotateRef.current = autoRotate; }, [autoRotate]);
+  useEffect(() => { activeStageRef.current = activeStage; }, [activeStage]);
+  useEffect(() => { onBeaconsRef.current = onStageBeaconsFrame; }, [onStageBeaconsFrame]);
+  useEffect(() => { onSelectStarRef.current = onSelectStar; }, [onSelectStar]);
+
+  useEffect(() => {
+    const mount = mountRef.current;
+    if (!mount || nodes.length === 0) return;
+
+    const isSoftwareGl = (() => {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      if (!gl) return true;
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+      const gpu = String(gl.getParameter(param));
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+    })();
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let width = Math.max(180, mount.clientWidth);
+    let height = Math.max(180, mount.clientHeight);
+    let canvasRect = mount.getBoundingClientRect();
+    const pixelRatio = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: !isSoftwareGl,
+      alpha: false,
+      powerPreference: 'high-performance',
+    });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(width, height);
+    renderer.setClearColor(0x020408, 1);
+    mount.innerHTML = '';
+    mount.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(56, width / height, 0.5, 240);
+    camera.position.set(0, 0.5, 27.6);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = !isSoftwareGl;
+    controls.dampingFactor = 0.06;
+    controls.enablePan = false;
+    controls.minDistance = 14;
+    controls.maxDistance = 56;
+    controls.autoRotate = false;
+    controls.addEventListener('start', () => { resetAnimRef.current = false; });
+    controlsRef.current = controls;
+
+    const galaxy = new THREE.Group();
+    galaxy.scale.set(1.02, 0.98, 1.02);
+    scene.add(galaxy);
+
+    // Soft rimless radial volumetric 3D sapphire-obsidian dome (NO wireframe ring, NO visible edge!)
+    // Gives glossy planetary curvature behind the crisp foreground stardust & jewel-tone silk arcs!
+    const depthBallGeo = new THREE.SphereGeometry(10.1, 48, 36);
+    const depthBallMat = new THREE.ShaderMaterial({
+      vertexShader: `
+        varying vec3 vNormalV;
+        varying vec3 vViewPos;
+        void main() {
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vViewPos = -mv.xyz;
+          vNormalV = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vNormalV;
+        varying vec3 vViewPos;
+        void main() {
+          float ndv = clamp(dot(normalize(vNormalV), normalize(vViewPos)), 0.0, 1.0);
+          // Invisible at silhouette edge -> zero outer circle line!
+          float alpha = pow(ndv, 1.35) * 0.88;
+          // Rich 3D key-light + upper-front-right specular sheen on curved sapphire dome
+          vec3 n = normalize(vNormalV);
+          float keyLight = clamp(dot(n, normalize(vec3(0.38, 0.44, 0.82))), 0.0, 1.0);
+          float spec = pow(clamp(dot(n, normalize(vec3(0.28, 0.34, 0.90))), 0.0, 1.0), 5.0);
+          vec3 baseCol = mix(vec3(0.008, 0.014, 0.028), vec3(0.045, 0.095, 0.175), pow(keyLight, 1.8));
+          vec3 col = baseCol + vec3(0.06, 0.11, 0.19) * spec * 0.65;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.NormalBlending,
+    });
+    // Tighter invisible depth-only core occluder (r=7.2) so far-back core dots hide cleanly
+    // while the plump front dome glows brightly without a hollow dark middle!
+    const depthOccGeo = new THREE.SphereGeometry(7.2, 40, 30);
+    const depthOccMat = new THREE.MeshBasicMaterial({
+      colorWrite: false,
+      depthWrite: true,
+    });
+    const depthOccMesh = new THREE.Mesh(depthOccGeo, depthOccMat);
+    depthOccMesh.renderOrder = -4;
+    galaxy.add(depthOccMesh);
+
+    const depthBallMesh = new THREE.Mesh(depthBallGeo, depthBallMat);
+    depthBallMesh.renderOrder = -2;
+    galaxy.add(depthBallMesh);
+
+    // Pure deep-void center golden supernova pinprick core (always crisp in front of depth absorber!)
+    const coreCanvas = document.createElement('canvas');
+    coreCanvas.width = 128;
+    coreCanvas.height = 128;
+    const cctx = coreCanvas.getContext('2d')!;
+    const cg = cctx.createRadialGradient(64, 64, 1, 64, 64, 64);
+    cg.addColorStop(0, 'rgba(255,252,220,1)');
+    cg.addColorStop(0.16, 'rgba(255,212,48,0.85)');
+    cg.addColorStop(0.42, 'rgba(245,158,11,0.18)');
+    cg.addColorStop(1, 'rgba(0,0,0,0)');
+    cctx.fillStyle = cg;
+    cctx.fillRect(0, 0, 128, 128);
+    const coreTex = new THREE.CanvasTexture(coreCanvas);
+    coreTex.colorSpace = THREE.SRGBColorSpace;
+    const coreSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: coreTex,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        depthTest: false,
+      })
+    );
+    coreSprite.renderOrder = 3;
+    coreSprite.scale.set(3.8 / 1.02, 3.8 / 0.98, 1);
+    galaxy.add(coreSprite);
+
+    const starCount = nodes.length;
+    const fireOrder = new Float32Array(starCount);
+    const isWarm = new Uint8Array(starCount);
+    const hasSpoke = new Uint8Array(starCount);
+
+    // Balanced 3D dandelion-globe radii:
+    // - ~76% tightly define an unmistakable round 3D sphere (r = 9.8..11.6)
+    // - ~10% inner volumetric depth (r = 5.4..9.6)
+    // - ~14% delicate unequal outer escaping stars & layered golden spears (r = 11.6..14.3)
+    const getOrganicRadius = (n: Star3DNode, i: number) => {
+      const h1 = ((i * 197 + 31) % 1000) / 1000;
+      const h2 = ((i * 421 + 17) % 1000) / 1000;
+      if (n.isCore) {
+        if (h2 < 0.72) return 9.6 + h1 * 2.1;  // crisp bright sphere body
+        return 11.7 + h1 * 2.6;                // graceful escaping key golden rays
+      }
+      if (h2 < 0.10) return 5.4 + h1 * 4.2;    // inner 3D volume
+      if (h2 < 0.84) return 9.8 + h1 * 1.8;    // unmistakably round dense sphere shell!
+      return 11.6 + h1 * 2.7;                  // soft irregular outer stars & spears past rim!
+    };
+
+    nodes.forEach((n, i) => {
+      const warm = n.x3 > -0.9;
+      isWarm[i] = warm ? 1 : 0;
+      hasSpoke[i] = (n.isCore && i % 2 === 0) || i % 6 === 0 ? 1 : 0;
+      const angle = Math.atan2(n.y3, n.x3);
+      const normAngle = ((angle + Math.PI * 0.52) + Math.PI * 2) % (Math.PI * 2) / (Math.PI * 2);
+      const jitter = ((i * 73) % 100) * 0.0028;
+      fireOrder[i] = Math.min(0.99, Math.max(0.01, normAngle * 0.85 + jitter));
+    });
+
+    // 1) Ultra-dense Fibonacci 3D star globe (14,000 GPU dots + 1,508 nodes = 15,508 total stars!)
+    const mistCount = 14000;
+    const mistPos = new Float32Array(mistCount * 3);
+    const mistSize = new Float32Array(mistCount);
+    const mistPhase = new Float32Array(mistCount);
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < mistCount; i++) {
+      const y = 1 - (i / (mistCount - 1)) * 2;
+      const rr = Math.sqrt(Math.max(0, 1 - y * y));
+      const th = goldenAngle * i;
+      const h = ((i * 83 + 11) % 100) / 100;
+      const tier = ((i * 37) % 100) / 100;
+      const rad =
+        tier < 0.08
+          ? 7.8 + h * 2.2    // inner volumetric glow dust
+          : tier < 0.52
+          ? 10.1 + h * 0.72  // ultra-dense crisp primary Fibonacci 3D surface!
+          : tier < 0.88
+          ? 10.75 + h * 0.9  // plush outer curved shell layer
+          : 11.6 + h * 2.7;  // feathered escaping outer stardust halo!
+      mistPos[i * 3] = Math.cos(th) * rr * rad;
+      mistPos[i * 3 + 1] = y * rad;
+      mistPos[i * 3 + 2] = Math.sin(th) * rr * rad;
+      mistSize[i] = i % 43 === 0 ? 2.9 : i % 11 === 0 ? 1.65 : 0.78 + (i % 4) * 0.2;
+      mistPhase[i] = i * 0.41;
+    }
+    const mistGeo = new THREE.BufferGeometry();
+    mistGeo.setAttribute('position', new THREE.BufferAttribute(mistPos, 3));
+    mistGeo.setAttribute('aSize', new THREE.BufferAttribute(mistSize, 1));
+    mistGeo.setAttribute('aPhase', new THREE.BufferAttribute(mistPhase, 1));
+    const mistMat = new THREE.ShaderMaterial({
+      uniforms: { uPixelRatio: { value: pixelRatio }, uTime: { value: 0 } },
+      vertexShader: MIST_VERT,
+      fragmentShader: MIST_FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    galaxy.add(new THREE.Points(mistGeo, mistMat));
+
+    // 2) 1,508 REAL+EXPANDED Star Nodes placed across the exact organic multi-tier burst
+    const starPos = new Float32Array(starCount * 3);
+    const starCol = new Float32Array(starCount * 3);
+    const starSize = new Float32Array(starCount);
+    const starAlpha = new Float32Array(starCount);
+    const starFire = new Float32Array(starCount);
+    const starWarm = new Float32Array(starCount);
+    const starLocked = new Float32Array(starCount);
+    const nodeRadii = new Float32Array(starCount);
+    nodes.forEach((n, i) => {
+      const rawR = Math.hypot(n.x3, n.y3, n.z3) || 1;
+      const targetR = getOrganicRadius(n, i);
+      nodeRadii[i] = targetR;
+      const scaleR = targetR / rawR;
+      starPos[i * 3] = n.x3 * scaleR;
+      starPos[i * 3 + 1] = n.y3 * scaleR;
+      starPos[i * 3 + 2] = n.z3 * scaleR;
+      starFire[i] = fireOrder[i];
+      starWarm[i] = isWarm[i];
+      starSize[i] = n.size * (targetR > 13.5 ? 2.15 : 1.85);
+      starAlpha[i] = 0.94;
+      starLocked[i] = 0;
+    });
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    starGeo.setAttribute('aColor', new THREE.BufferAttribute(starCol, 3));
+    starGeo.setAttribute('aSize', new THREE.BufferAttribute(starSize, 1));
+    starGeo.setAttribute('aAlpha', new THREE.BufferAttribute(starAlpha, 1));
+    starGeo.setAttribute('aFireOrder', new THREE.BufferAttribute(starFire, 1));
+    starGeo.setAttribute('aIsWarm', new THREE.BufferAttribute(starWarm, 1));
+    starGeo.setAttribute('aLocked', new THREE.BufferAttribute(starLocked, 1));
+    const starMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uPixelRatio: { value: pixelRatio },
+        uScanProg: { value: scanProgressRef.current },
+        uTime: { value: 0 },
+      },
+      vertexShader: STAR_VERT,
+      fragmentShader: STAR_FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    galaxy.add(new THREE.Points(starGeo, starMat));
+
+    // 2b) Special Concentric Ringed Milestone Pearls (key nodes seen floating around outer & mid burst!)
+    const ringCount = 16;
+    const ringPos = new Float32Array(ringCount * 3);
+    const ringCol = new Float32Array(ringCount * 3);
+    const ringSize = new Float32Array(ringCount);
+    const ringPhase = new Float32Array(ringCount);
+    const coreIdx = nodes.map((n, idx) => (n.isCore ? idx : -1)).filter((idx) => idx >= 0);
+    const milestonePalette = ['#34d399', '#facc15', '#38bdf8', '#fde047', '#4ade80'];
+    for (let k = 0; k < ringCount; k++) {
+      const ni = coreIdx.length > 0 ? coreIdx[Math.floor((k * coreIdx.length) / ringCount)] : k * 20;
+      const n = nodes[ni % starCount];
+      const sr = nodeRadii[ni % starCount] / (Math.hypot(n.x3, n.y3, n.z3) || 1);
+      ringPos[k * 3] = n.x3 * sr;
+      ringPos[k * 3 + 1] = n.y3 * sr;
+      ringPos[k * 3 + 2] = n.z3 * sr;
+      const c = _tmpColor.set(milestonePalette[k % milestonePalette.length]);
+      ringCol[k * 3] = c.r;
+      ringCol[k * 3 + 1] = c.g;
+      ringCol[k * 3 + 2] = c.b;
+      ringSize[k] = k % 3 === 0 ? 18.0 : 12.0;
+      ringPhase[k] = k * 1.13;
+    }
+    const ringGeo = new THREE.BufferGeometry();
+    ringGeo.setAttribute('position', new THREE.BufferAttribute(ringPos, 3));
+    ringGeo.setAttribute('aColor', new THREE.BufferAttribute(ringCol, 3));
+    ringGeo.setAttribute('aSize', new THREE.BufferAttribute(ringSize, 1));
+    ringGeo.setAttribute('aPhase', new THREE.BufferAttribute(ringPhase, 1));
+    const ringMat = new THREE.ShaderMaterial({
+      uniforms: { uPixelRatio: { value: pixelRatio }, uTime: { value: 0 } },
+      vertexShader: RING_VERT,
+      fragmentShader: RING_FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    galaxy.add(new THREE.Points(ringGeo, ringMat));
+
+    // 3) Layered Golden Radial Rays matching the EXACT multi-tier star radii!
+    const spokePos = new Float32Array(starCount * 6);
+    const spokeEndFlag = new Float32Array(starCount * 2);
+    const spokeFire = new Float32Array(starCount * 2);
+    const spokeVis = new Float32Array(starCount * 2);
+    const spokeLocked = new Float32Array(starCount * 2);
+    const spokeCol = new Float32Array(starCount * 6);
+    const spokeBaseAlpha = new Float32Array(starCount * 2);
+    nodes.forEach((n, i) => {
+      const b = i * 6;
+      const ab = i * 2;
+      const rawR = Math.hypot(n.x3, n.y3, n.z3) || 1;
+      const scaleR = nodeRadii[i] / rawR;
+      const sx = n.x3 * scaleR;
+      const sy = n.y3 * scaleR;
+      const sz = n.z3 * scaleR;
+      spokePos[b] = sx; spokePos[b + 1] = sy; spokePos[b + 2] = sz;
+      spokePos[b + 3] = sx; spokePos[b + 4] = sy; spokePos[b + 5] = sz;
+      spokeEndFlag[ab] = 0; spokeEndFlag[ab + 1] = 1;
+      spokeFire[ab] = fireOrder[i]; spokeFire[ab + 1] = fireOrder[i];
+      spokeVis[ab] = hasSpoke[i]; spokeVis[ab + 1] = hasSpoke[i];
+      spokeLocked[ab] = 0; spokeLocked[ab + 1] = 0;
+    });
+    const spokeGeo = new THREE.BufferGeometry();
+    spokeGeo.setAttribute('position', new THREE.BufferAttribute(spokePos, 3));
+    spokeGeo.setAttribute('aEndFlag', new THREE.BufferAttribute(spokeEndFlag, 1));
+    spokeGeo.setAttribute('aFireOrder', new THREE.BufferAttribute(spokeFire, 1));
+    spokeGeo.setAttribute('aVisible', new THREE.BufferAttribute(spokeVis, 1));
+    spokeGeo.setAttribute('aLocked', new THREE.BufferAttribute(spokeLocked, 1));
+    spokeGeo.setAttribute('aColor', new THREE.BufferAttribute(spokeCol, 3));
+    spokeGeo.setAttribute('aBaseAlpha', new THREE.BufferAttribute(spokeBaseAlpha, 1));
+    const spokeMat = new THREE.ShaderMaterial({
+      uniforms: { uScanProg: { value: scanProgressRef.current } },
+      vertexShader: SPOKE_VERT,
+      fragmentShader: SPOKE_FRAG,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    galaxy.add(new THREE.LineSegments(spokeGeo, spokeMat));
+
+    // 4) Delicate Emerald/Cyan/Blue internal cross-link arcs (68 curated curves)
+    const segsPerEdge = 8;
+    const activeEdges = edges.slice(0, 68);
+    const arcPos = new Float32Array(activeEdges.length * segsPerEdge * 6);
+    const arcCol = new Float32Array(activeEdges.length * segsPerEdge * 6);
+    const arcAlpha = new Float32Array(activeEdges.length * segsPerEdge * 2);
+    const p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), ctrl = new THREE.Vector3();
+    const cur = new THREE.Vector3(), nxt = new THREE.Vector3();
+    activeEdges.forEach((e, eIdx) => {
+      const na = nodes[e.a], nb = nodes[e.b];
+      if (!na || !nb) return;
+      const rA = nodeRadii[e.a] / (Math.hypot(na.x3, na.y3, na.z3) || 1);
+      const rB = nodeRadii[e.b] / (Math.hypot(nb.x3, nb.y3, nb.z3) || 1);
+      p0.set(na.x3 * rA, na.y3 * rA, na.z3 * rA).clampLength(0, 11.4);
+      p1.set(nb.x3 * rB, nb.y3 * rB, nb.z3 * rB).clampLength(0, 11.4);
+      ctrl.copy(p0).add(p1).multiplyScalar(0.38);
+      for (let s = 0; s < segsPerEdge; s++) {
+        const t0 = s / segsPerEdge, t1 = (s + 1) / segsPerEdge;
+        const i0 = 1 - t0, i1 = 1 - t1;
+        cur.set(
+          i0 * i0 * p0.x + 2 * i0 * t0 * ctrl.x + t0 * t0 * p1.x,
+          i0 * i0 * p0.y + 2 * i0 * t0 * ctrl.y + t0 * t0 * p1.y,
+          i0 * i0 * p0.z + 2 * i0 * t0 * ctrl.z + t0 * t0 * p1.z
+        );
+        nxt.set(
+          i1 * i1 * p0.x + 2 * i1 * t1 * ctrl.x + t1 * t1 * p1.x,
+          i1 * i1 * p0.y + 2 * i1 * t1 * ctrl.y + t1 * t1 * p1.y,
+          i1 * i1 * p0.z + 2 * i1 * t1 * ctrl.z + t1 * t1 * p1.z
+        );
+        const base = (eIdx * segsPerEdge + s) * 6;
+        arcPos[base] = cur.x; arcPos[base + 1] = cur.y; arcPos[base + 2] = cur.z;
+        arcPos[base + 3] = nxt.x; arcPos[base + 4] = nxt.y; arcPos[base + 5] = nxt.z;
+      }
+    });
+    const arcGeo = new THREE.BufferGeometry();
+    arcGeo.setAttribute('position', new THREE.BufferAttribute(arcPos, 3));
+    arcGeo.setAttribute('aColor', new THREE.BufferAttribute(arcCol, 3));
+    arcGeo.setAttribute('aAlpha', new THREE.BufferAttribute(arcAlpha, 1));
+    const arcMat = new THREE.ShaderMaterial({
+      vertexShader: ARC_VERT,
+      fragmentShader: ARC_FRAG,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    galaxy.add(new THREE.LineSegments(arcGeo, arcMat));
+
+    const beaconObjects = stageCentroids.map((c) => {
+      const grp = new THREE.Object3D();
+      grp.position.set(c.x, c.y, c.z).clampLength(0, 12.2);
+      galaxy.add(grp);
+      return grp;
+    });
+
+    gpuRef.current = { starGeo, spokeGeo, arcGeo, activeEdges, isWarm, hasSpoke };
+    if (!isSoftwareGl) renderer.compile(scene, camera);
+
+    const updateRect = () => {
+      width = Math.max(180, mount.clientWidth);
+      height = Math.max(180, mount.clientHeight);
+      canvasRect = mount.getBoundingClientRect();
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+    };
+    const ro = new ResizeObserver(updateRect);
+    ro.observe(mount);
+    window.addEventListener('resize', updateRect);
+
+    const findClosestStar = (clientX: number, clientY: number, maxDist: number) => {
+      const rect = mount.getBoundingClientRect();
+      const mx = clientX - rect.left;
+      const my = clientY - rect.top;
+      let best: Star3DNode | null = null;
+      let bx = 0, by = 0, bestD = maxDist;
+      const gw = galaxy.matrixWorld;
+      for (let i = 0; i < starCount; i++) {
+        const n = nodes[i];
+        const rawR = Math.hypot(n.x3, n.y3, n.z3) || 1;
+        const sR = nodeRadii[i] / rawR;
+        _tmpVec.set(n.x3 * sR, n.y3 * sR, n.z3 * sR).applyMatrix4(gw).project(camera);
+        if (_tmpVec.z > 1 || _tmpVec.z < -1) continue;
+        const sx = (_tmpVec.x * 0.5 + 0.5) * width;
+        const sy = (-_tmpVec.y * 0.5 + 0.5) * height;
+        const d = Math.hypot(mx - sx, my - sy);
+        if (d < bestD) { bestD = d; best = n; bx = sx; by = sy; }
+      }
+      return best ? { star: best, x: bx, y: by } : null;
+    };
+
+    let dragDist = 0, downX = 0, downY = 0, lastHoverTs = 0;
+    const onDown = (e: PointerEvent) => { downX = e.clientX; downY = e.clientY; dragDist = 0; };
+    const onMove = (e: PointerEvent) => {
+      dragDist = Math.max(dragDist, Math.hypot(e.clientX - downX, e.clientY - downY));
+      if (e.buttons !== 0) {
+        if (hoverIdRef.current !== null) { hoverIdRef.current = null; setHoveredStar(null); }
+        return;
+      }
+      const now = performance.now();
+      if (now - lastHoverTs < 45) return;
+      lastHoverTs = now;
+      const hit = findClosestStar(e.clientX, e.clientY, 12);
+      const nextId = hit ? hit.star.key : null;
+      if (nextId !== hoverIdRef.current) {
+        hoverIdRef.current = nextId;
+        setHoveredStar(hit);
+      }
+    };
+    const onUp = (e: PointerEvent) => {
+      if (dragDist > 6) return;
+      const hit = findClosestStar(e.clientX, e.clientY, 14);
+      onSelectStarRef.current(hit ? hit.star : null);
+    };
+    renderer.domElement.addEventListener('pointerdown', onDown);
+    renderer.domElement.addEventListener('pointermove', onMove);
+    renderer.domElement.addEventListener('pointerup', onUp);
+
+    const beacons: ProjectedStageBeacon[] = stageCentroids.map((_, idx) => ({
+      idx, x: 0, y: 0, visible: false, z: 0,
+    }));
+
+    let frameId = 0, disposed = false, prevTime = performance.now(), elapsed = 0;
+    const afterDraw = (cb: () => void) => {
+      const gl = renderer.getContext() as WebGL2RenderingContext;
+      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      const poll = () => {
+        if (disposed) return;
+        const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+        if (state === gl.UNSIGNALED) frameId = window.setTimeout(poll, 5);
+        else { if (sync) gl.deleteSync(sync); frameId = window.setTimeout(cb, 64); }
+      };
+      frameId = window.setTimeout(poll, 5);
+    };
+
+    const tick = () => {
+      if (disposed) return;
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - prevTime) / 1000);
+      prevTime = now;
+
+      const prog = Math.max(0.03, Math.min(1, scanProgressRef.current));
+      starMat.uniforms.uScanProg.value = prog;
+      spokeMat.uniforms.uScanProg.value = prog;
+
+      if (!prefersReduced) {
+        elapsed += dt;
+        starMat.uniforms.uTime.value = elapsed;
+        mistMat.uniforms.uTime.value = elapsed;
+        ringMat.uniforms.uTime.value = elapsed;
+        if (autoRotateRef.current) {
+          galaxy.rotation.y += dt * 0.14;
+          galaxy.rotation.x = Math.sin(elapsed * 0.22) * 0.16;
+        }
+        const cp = 3.7 + Math.sin(elapsed * 2.5) * 0.28;
+        coreSprite.scale.set(cp / 1.02, cp / 0.98, 1);
+      }
+
+      if (resetAnimRef.current) {
+        const k = 1 - Math.exp(-dt * 6.0);
+        camera.position.x = THREE.MathUtils.lerp(camera.position.x, 0, k);
+        camera.position.y = THREE.MathUtils.lerp(camera.position.y, 0.5, k);
+        camera.position.z = THREE.MathUtils.lerp(camera.position.z, 27.6, k);
+        if (camera.position.distanceTo(_tmpVec.set(0, 0.5, 27.6)) < 0.08) resetAnimRef.current = false;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+
+      const left = canvasRect.left;
+      const top = canvasRect.top;
+      for (let i = 0; i < beaconObjects.length; i++) {
+        beaconObjects[i].getWorldPosition(_tmpVec);
+        _tmpVec.project(camera);
+        beacons[i].x = left + (_tmpVec.x * 0.5 + 0.5) * width;
+        beacons[i].y = top + (-_tmpVec.y * 0.5 + 0.5) * height;
+        beacons[i].visible = _tmpVec.z >= -1 && _tmpVec.z <= 1;
+        beacons[i].z = _tmpVec.z;
+      }
+      onBeaconsRef.current(beacons);
+
+      const activeBeacon = beacons[activeStageRef.current];
+      const retEl = activeReticleRef.current;
+      if (retEl && activeBeacon) {
+        retEl.style.transform = `translate3d(${(activeBeacon.x - left).toFixed(1)}px, ${(activeBeacon.y - top).toFixed(1)}px, 0)`;
+        retEl.style.opacity = activeBeacon.visible ? '1' : '0';
+      }
+
+      if (isSoftwareGl) afterDraw(tick);
+      else frameId = requestAnimationFrame(tick);
+    };
+
+    tick();
+
+    return () => {
+      disposed = true;
+      gpuRef.current = null;
+      cancelAnimationFrame(frameId);
+      clearTimeout(frameId);
+      ro.disconnect();
+      window.removeEventListener('resize', updateRect);
+      renderer.domElement.removeEventListener('pointerdown', onDown);
+      renderer.domElement.removeEventListener('pointermove', onMove);
+      renderer.domElement.removeEventListener('pointerup', onUp);
+      controls.dispose();
+      depthOccGeo.dispose(); depthOccMat.dispose();
+      depthBallGeo.dispose(); depthBallMat.dispose();
+      mistGeo.dispose(); mistMat.dispose();
+      starGeo.dispose(); starMat.dispose();
+      ringGeo.dispose(); ringMat.dispose();
+      spokeGeo.dispose(); spokeMat.dispose();
+      arcGeo.dispose(); arcMat.dispose();
+      coreSprite.material.dispose();
+      coreTex.dispose();
+      renderer.dispose();
+    };
+  }, [nodes, edges, stageCentroids, scanProgressRef]);
+
+  useEffect(() => {
+    const gpu = gpuRef.current;
+    if (!gpu || nodes.length === 0) return;
+
+    const { starGeo, spokeGeo, arcGeo, activeEdges, hasSpoke } = gpu;
+    const starCol = (starGeo.attributes.aColor as THREE.BufferAttribute).array as Float32Array;
+    const starSize = (starGeo.attributes.aSize as THREE.BufferAttribute).array as Float32Array;
+    const starAlpha = (starGeo.attributes.aAlpha as THREE.BufferAttribute).array as Float32Array;
+    const starLocked = (starGeo.attributes.aLocked as THREE.BufferAttribute).array as Float32Array;
+
+    const spokeCol = (spokeGeo.attributes.aColor as THREE.BufferAttribute).array as Float32Array;
+    const spokeBaseAlpha = (spokeGeo.attributes.aBaseAlpha as THREE.BufferAttribute).array as Float32Array;
+    const spokeVis = (spokeGeo.attributes.aVisible as THREE.BufferAttribute).array as Float32Array;
+    const spokeLocked = (spokeGeo.attributes.aLocked as THREE.BufferAttribute).array as Float32Array;
+
+    const curHits = hitsByStage[activeStage] || new Set<string>();
+    const priorHits = new Set<string>();
+    for (let s = 0; s < activeStage; s++) hitsByStage[s]?.forEach((k) => priorHits.add(k));
+    const isBlocked = plan?.stages?.[activeStage]?.status === 'blocked';
+    const stageCol = _tmpColor.set(isBlocked ? '#fb7185' : STAGES[activeStage]?.color || '#facc15').clone();
+
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      const spoke = hasSpoke[i] === 1;
+      const isCurrent = curHits.has(n.key);
+      const isPrior = priorHits.has(n.key);
+      const isSel = n.key === selectedStarKey;
+      const isFiltered = highlightKind ? n.kind === highlightKind : false;
+      const dimmed = Boolean(highlightKind && !isFiltered && !isSel);
+      const b = i * 6;
+      const ab = i * 2;
+
+      if (isSel) {
+        starCol[i * 3] = 1; starCol[i * 3 + 1] = 1; starCol[i * 3 + 2] = 1;
+        starSize[i] = 7.4; starAlpha[i] = 1; starLocked[i] = 1;
+        spokeCol[b] = 1; spokeCol[b + 1] = 1; spokeCol[b + 2] = 1;
+        spokeCol[b + 3] = 1; spokeCol[b + 4] = 1; spokeCol[b + 5] = 1;
+        spokeBaseAlpha[ab] = 0.72; spokeBaseAlpha[ab + 1] = 0.92;
+        spokeVis[ab] = 1; spokeVis[ab + 1] = 1;
+        spokeLocked[ab] = 1; spokeLocked[ab + 1] = 1;
+      } else if (isCurrent) {
+        starCol[i * 3] = stageCol.r; starCol[i * 3 + 1] = stageCol.g; starCol[i * 3 + 2] = stageCol.b;
+        starSize[i] = Math.max(4.4, n.size * 2.5); starAlpha[i] = 1; starLocked[i] = 1;
+        spokeCol[b] = _goldHot.r; spokeCol[b + 1] = _goldHot.g; spokeCol[b + 2] = _goldHot.b;
+        spokeCol[b + 3] = stageCol.r; spokeCol[b + 4] = stageCol.g; spokeCol[b + 5] = stageCol.b;
+        spokeBaseAlpha[ab] = 0.42; spokeBaseAlpha[ab + 1] = 0.62;
+        const showHitSpoke = i % 2 === 0 ? 1 : 0;
+        spokeVis[ab] = showHitSpoke; spokeVis[ab + 1] = showHitSpoke;
+        spokeLocked[ab] = showHitSpoke; spokeLocked[ab + 1] = showHitSpoke;
+      } else if (isFiltered) {
+        const fc = _tmpColor.set(n.color);
+        starCol[i * 3] = fc.r; starCol[i * 3 + 1] = fc.g; starCol[i * 3 + 2] = fc.b;
+        starSize[i] = Math.max(3.8, n.size * 2.2); starAlpha[i] = 1; starLocked[i] = 1;
+        spokeCol[b] = fc.r; spokeCol[b + 1] = fc.g; spokeCol[b + 2] = fc.b;
+        spokeCol[b + 3] = fc.r; spokeCol[b + 4] = fc.g; spokeCol[b + 5] = fc.b;
+        spokeBaseAlpha[ab] = 0.34; spokeBaseAlpha[ab + 1] = 0.48;
+        spokeVis[ab] = i % 2 === 0 ? 1 : 0; spokeVis[ab + 1] = i % 2 === 0 ? 1 : 0;
+        spokeLocked[ab] = 1; spokeLocked[ab + 1] = 1;
+      } else if (dimmed) {
+        starCol[i * 3] = _dimCol.r; starCol[i * 3 + 1] = _dimCol.g; starCol[i * 3 + 2] = _dimCol.b;
+        starSize[i] = 1.2; starAlpha[i] = 0.14; starLocked[i] = 0;
+        spokeVis[ab] = 0; spokeVis[ab + 1] = 0;
+        spokeLocked[ab] = 0; spokeLocked[ab + 1] = 0;
+      } else {
+        const tipC = isPrior ? _goldHot : i % 3 === 0 ? _amberEdge : _goldBright;
+        starCol[i * 3] = tipC.r; starCol[i * 3 + 1] = tipC.g; starCol[i * 3 + 2] = tipC.b;
+        starSize[i] = n.isCore ? n.size * 2.2 : n.size * 1.55;
+        starAlpha[i] = n.isCore ? 0.96 : 0.78;
+        starLocked[i] = 0;
+        spokeCol[b] = tipC.r; spokeCol[b + 1] = tipC.g; spokeCol[b + 2] = tipC.b;
+        spokeCol[b + 3] = tipC.r; spokeCol[b + 4] = tipC.g; spokeCol[b + 5] = tipC.b;
+        spokeBaseAlpha[ab] = n.isCore ? 0.48 : 0.28;
+        spokeBaseAlpha[ab + 1] = n.isCore ? 0.48 : 0.28;
+        spokeVis[ab] = spoke ? 1 : 0; spokeVis[ab + 1] = spoke ? 1 : 0;
+        spokeLocked[ab] = 0; spokeLocked[ab + 1] = 0;
+      }
+    }
+
+    starGeo.attributes.aColor.needsUpdate = true;
+    starGeo.attributes.aSize.needsUpdate = true;
+    starGeo.attributes.aAlpha.needsUpdate = true;
+    starGeo.attributes.aLocked.needsUpdate = true;
+    spokeGeo.attributes.aColor.needsUpdate = true;
+    spokeGeo.attributes.aBaseAlpha.needsUpdate = true;
+    spokeGeo.attributes.aVisible.needsUpdate = true;
+    spokeGeo.attributes.aLocked.needsUpdate = true;
+
+    const arcCol = (arcGeo.attributes.aColor as THREE.BufferAttribute).array as Float32Array;
+    const arcAlpha = (arcGeo.attributes.aAlpha as THREE.BufferAttribute).array as Float32Array;
+    const segsPerEdge = 8;
+    activeEdges.forEach((e, eIdx) => {
+      const sa = nodes[e.a], sb = nodes[e.b];
+      if (!sa || !sb) return;
+      const aHit = curHits.has(sa.key) || priorHits.has(sa.key);
+      const bHit = curHits.has(sb.key) || priorHits.has(sb.key);
+      const bothCur = curHits.has(sa.key) && curHits.has(sb.key);
+      const touchesSel = sa.key === selectedStarKey || sb.key === selectedStarKey;
+      const ambientArc = eIdx % 3 === 0 ? _emeraldArc : eIdx % 3 === 1 ? _cyanArc : _coolDot;
+      const col = touchesSel ? _white : bothCur ? _emeraldArc : aHit && bHit ? _cyanArc : ambientArc;
+      const al = touchesSel
+        ? 0.90
+        : bothCur
+        ? 0.56
+        : aHit && bHit
+        ? 0.24
+        : eIdx % 2 === 0
+        ? 0.14
+        : 0.08;
+      for (let s = 0; s < segsPerEdge; s++) {
+        const base = (eIdx * segsPerEdge + s) * 6;
+        const ab = (eIdx * segsPerEdge + s) * 2;
+        arcCol[base] = col.r; arcCol[base + 1] = col.g; arcCol[base + 2] = col.b;
+        arcCol[base + 3] = col.r; arcCol[base + 4] = col.g; arcCol[base + 5] = col.b;
+        arcAlpha[ab] = al; arcAlpha[ab + 1] = al;
+      }
+    });
+    arcGeo.attributes.aColor.needsUpdate = true;
+    arcGeo.attributes.aAlpha.needsUpdate = true;
+  }, [nodes, hitsByStage, activeStage, plan, highlightKind, selectedStarKey]);
+
+  const activeMeta = STAGES[activeStage] || STAGES[0];
+  const stagePlan = plan?.stages?.[activeStage];
+  const stageHitCount = hitsByStage[activeStage]?.size ?? 0;
+  const funnelRetained = stageHitCount > 0 ? stageHitCount : cumulativeCount;
+  const isBlocked = stagePlan?.status === 'blocked';
+
+  return (
+    <div ref={wrapperRef} className="relative h-full w-full overflow-hidden bg-[#020408]">
+      <div ref={mountRef} className="h-full w-full cursor-grab active:cursor-grabbing" />
+
+      <div
+        ref={activeReticleRef}
+        className="pointer-events-none absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 will-change-transform"
+      >
+        <div
+          className="h-3.5 w-3.5 rounded-full border"
+          style={{
+            borderColor: isBlocked ? '#fb7185' : activeMeta.color,
+            boxShadow: `0 0 8px ${isBlocked ? '#fb7185' : activeMeta.color}`,
+          }}
+        />
+      </div>
+
+      <div className="absolute right-2.5 top-2.5 z-20 flex items-center gap-1">
+        {onToggleZen && (
+          <button
+            type="button"
+            onClick={onToggleZen}
+            className="flex items-center gap-1 rounded-xs border border-white/15 bg-[#060c14]/90 px-2 py-0.5 text-[10px] text-slate-300 hover:border-cyan-400 hover:text-white whitespace-nowrap cursor-pointer"
+          >
+            <LayoutGrid className="h-2.5 w-2.5" />
+            {zenMode ? '看板' : '纯净'}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onToggleFunnel}
+          className={`flex items-center gap-1 rounded-xs border px-2 py-0.5 text-[10px] whitespace-nowrap cursor-pointer ${
+            showFunnelCard
+              ? 'border-emerald-400/60 bg-[#07261c] text-emerald-200'
+              : 'border-white/15 bg-[#060c14]/90 text-slate-300 hover:border-cyan-400'
+          }`}
+        >
+          <Sparkles className="h-2.5 w-2.5" />
+          漏斗
+        </button>
+        <button
+          type="button"
+          onClick={() => setAutoRotate((v) => !v)}
+          className="flex items-center gap-1 rounded-xs border border-white/15 bg-[#060c14]/90 px-2 py-0.5 text-[10px] text-slate-300 hover:border-cyan-400 cursor-pointer"
+          aria-label={autoRotate ? '暂停旋转' : '自动旋转'}
+        >
+          {autoRotate ? <Pause className="h-2.5 w-2.5" /> : <Play className="h-2.5 w-2.5" />}
+        </button>
+        <button
+          type="button"
+          onClick={() => { resetAnimRef.current = true; onSelectStar(null); }}
+          className="rounded-xs border border-white/15 bg-[#060c14]/90 p-1 text-slate-300 hover:border-cyan-400 cursor-pointer"
+          aria-label="重置视角"
+        >
+          <RotateCcw className="h-2.5 w-2.5" />
+        </button>
+        {onToggleFullscreen && (
+          <button
+            type="button"
+            onClick={onToggleFullscreen}
+            className="rounded-xs border border-white/15 bg-[#060c14]/90 p-1 text-slate-300 hover:border-cyan-400 cursor-pointer"
+            aria-label="全屏"
+          >
+            {isFullscreen ? <Minimize2 className="h-2.5 w-2.5" /> : <Maximize2 className="h-2.5 w-2.5" />}
+          </button>
+        )}
+      </div>
+
+      {showFunnelCard && stagePlan && (
+        <div
+          key={`${plan?.failure?.failure_uid}-${activeStage}`}
+          className="animate-flash-in absolute left-1/2 top-1/2 z-30 w-[min(92%,400px)] -translate-x-1/2 -translate-y-1/2 rounded-xs border bg-[#060d14]/96 px-6 py-4"
+          style={{
+            borderColor: isBlocked ? 'rgba(244,63,94,0.78)' : 'rgba(52,211,153,0.78)',
+            boxShadow: isBlocked ? '0 0 42px rgba(244,63,94,0.28)' : '0 0 42px rgba(16,185,129,0.28)',
+          }}
+        >
+          <button
+            type="button"
+            onClick={onDismissFunnel}
+            className="absolute right-2 top-2 p-1 text-slate-400 hover:text-white cursor-pointer"
+            aria-label="关闭"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+          <div className="font-mono-tech text-sm font-semibold text-white">
+            {stageHitCount > 0 ? (
+              <>本步锁定 <strong className="text-emerald-400">{stageHitCount}</strong> 条核心记录（累计 {cumulativeCount} 条）</>
+            ) : (
+              <>全链路共锁定 <strong className="text-emerald-400">{cumulativeCount}</strong> 条核心记录</>
+            )}
+          </div>
+          <div className="mt-2 flex items-baseline gap-3 font-display">
+            <span className="text-4xl font-bold text-slate-100 tabular-nums">{nodes.length.toLocaleString()}</span>
+            <span className="text-2xl text-emerald-400">→</span>
+            <span className={`text-5xl font-bold tabular-nums ${isBlocked ? 'text-rose-400' : 'text-emerald-400 glow-emerald'}`}>
+              {funnelRetained.toLocaleString()}
+            </span>
+          </div>
+          <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/10 pt-2.5 font-mono-tech text-[10.5px]">
+            <div>
+              <div className="font-bold text-white">{nodes.length.toLocaleString()}</div>
+              <div className="text-slate-500">总实体节点</div>
+            </div>
+            <div>
+              <div className="font-bold text-cyan-300">{edges.length}</div>
+              <div className="text-slate-500">关联弧线</div>
+            </div>
+            <div>
+              <div className="font-bold text-emerald-400">{cumulativeCount}</div>
+              <div className="text-slate-500">累计锁定</div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {hoveredStar && (
+        <div
+          className="pointer-events-none absolute z-30 max-w-[250px] rounded-xs border border-cyan-400/60 bg-[#040910]/96 px-2.5 py-1.5"
+          style={{
+            left: Math.min(hoveredStar.x + 14, (wrapperRef.current?.clientWidth || 500) - 260),
+            top: Math.max(10, hoveredStar.y - 48),
+          }}
+        >
+          <div className="flex items-center gap-1 font-mono-tech text-[10.5px]">
+            <Crosshair className="h-3 w-3 shrink-0" style={{ color: hoveredStar.star.color }} />
+            <span className="font-semibold text-white truncate">{hoveredStar.star.uid}</span>
+          </div>
+          <div className="mt-0.5 text-[11px] text-slate-200">{hoveredStar.star.summary}</div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+
+============================================================
+FILE: src/components/ZenWaveOverlay.tsx (5631 bytes)
+============================================================
+import React, { useEffect, useRef } from 'react';
+import type { ProjectedStageBeacon } from './Galaxy3DViewport';
+import type { WorkflowPlan } from '../types/quality';
+
+const STAGE_WAVE_COLORS = [
+  '#f43f5e',
+  '#fb7185',
+  '#fb923c',
+  '#f59e0b',
+  '#facc15',
+  '#38bdf8',
+  '#22d3ee',
+  '#34d399',
+  '#a78bfa',
+];
+
+interface ZenWaveOverlayProps {
+  activeStageRef: React.MutableRefObject<number>;
+  planRef: React.MutableRefObject<WorkflowPlan | null>;
+  beaconsRef: React.MutableRefObject<ProjectedStageBeacon[]>;
+}
+
+/**
+ * Full-bleed graceful horizontal energy wave cutting smoothly across the pure obsidian void
+ * right through the active 3D beacon node — inspired directly by the user's 4 favorite frames.
+ * Zero feGaussianBlur, zero React re-renders per frame, locked 60fps damped SVG Bezier curve.
+ */
+export const ZenWaveOverlay: React.FC<ZenWaveOverlayProps> = ({
+  activeStageRef,
+  planRef,
+  beaconsRef,
+}) => {
+  const svgRef = useRef<SVGSVGElement>(null);
+  const ghostRef = useRef<SVGPathElement>(null);
+  const haloRef = useRef<SVGPathElement>(null);
+  const coreRef = useRef<SVGPathElement>(null);
+  const beadLRef = useRef<SVGCircleElement>(null);
+  const beadRRef = useRef<SVGCircleElement>(null);
+
+  useEffect(() => {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let raf = 0;
+    let lastTs = performance.now();
+    let elapsed = 0;
+    let smoothBx = 0;
+    let smoothBy = 0;
+    let init = false;
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (!prefersReduced) elapsed += dt;
+
+      const svg = svgRef.current;
+      if (svg) {
+        const sr = svg.getBoundingClientRect();
+        const W = Math.max(200, sr.width);
+        const H = Math.max(200, sr.height);
+        const curStage = activeStageRef.current;
+        const curPlan = planRef.current;
+        const blk = curPlan?.stages?.[curStage]?.status === 'blocked';
+        const color = blk ? '#fb7185' : STAGE_WAVE_COLORS[curStage] || '#fb7185';
+        const beacon = beaconsRef.current[curStage];
+
+        const targetX = beacon && beacon.visible ? beacon.x - sr.left : W * 0.5;
+        const targetY = beacon && beacon.visible ? beacon.y - sr.top : H * 0.5;
+
+        if (!init) {
+          smoothBx = targetX;
+          smoothBy = targetY;
+          init = true;
+        } else {
+          const k = 1 - Math.exp(-dt * 4.5);
+          smoothBx += (targetX - smoothBx) * k;
+          smoothBy += (targetY - smoothBy) * k;
+        }
+
+        // Smooth sinusoidal curve passing cleanly through (smoothBx, smoothBy)
+        const baseY = H * 0.46;
+        const amp = Math.min(115, H * 0.17);
+        const freq = 0.0044;
+        const phase = elapsed * 0.42;
+        const steps = 48;
+
+        const evalY = (x: number, phaseOffset: number, extraAmp: number) => {
+          // Natural wave offset locked precisely onto the active 3D beacon center
+          const distFromBeacon = x - smoothBx;
+          const pin = Math.exp(-(distFromBeacon * distFromBeacon) / (W * W * 0.065));
+          const waveY = baseY + Math.sin(x * freq - phase + phaseOffset) * (amp + extraAmp);
+          return waveY * (1 - pin) + smoothBy * pin;
+        };
+
+        let dMain = '';
+        let dGhost = '';
+        for (let i = 0; i <= steps; i++) {
+          const x = (i / steps) * W;
+          const ym = evalY(x, 0, 0);
+          const yg = evalY(x, 1.35, -18) + Math.cos(x * 0.0031 + elapsed * 0.25) * 14;
+          dMain += i === 0 ? `M ${x.toFixed(1)} ${ym.toFixed(1)}` : ` L ${x.toFixed(1)} ${ym.toFixed(1)}`;
+          dGhost += i === 0 ? `M ${x.toFixed(1)} ${yg.toFixed(1)}` : ` L ${x.toFixed(1)} ${yg.toFixed(1)}`;
+        }
+
+        if (haloRef.current) {
+          haloRef.current.setAttribute('d', dMain);
+          haloRef.current.setAttribute('stroke', color);
+        }
+        if (coreRef.current) {
+          coreRef.current.setAttribute('d', dMain);
+          coreRef.current.setAttribute('stroke', color);
+        }
+        if (ghostRef.current) {
+          ghostRef.current.setAttribute('d', dGhost);
+          ghostRef.current.setAttribute('stroke', color);
+        }
+
+        // Two delicate crisp white traveling pulse beads gliding along the ribbon
+        const uL = (elapsed * 0.09 + 0.14) % 0.48;
+        const uR = 0.52 + ((elapsed * 0.09 + 0.31) % 0.46);
+        const xL = uL * W;
+        const yL = evalY(xL, 0, 0);
+        const xR = uR * W;
+        const yR = evalY(xR, 0, 0);
+        if (beadLRef.current) {
+          beadLRef.current.setAttribute('cx', xL.toFixed(1));
+          beadLRef.current.setAttribute('cy', yL.toFixed(1));
+        }
+        if (beadRRef.current) {
+          beadRRef.current.setAttribute('cx', xR.toFixed(1));
+          beadRRef.current.setAttribute('cy', yR.toFixed(1));
+        }
+      }
+
+      raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [activeStageRef, planRef, beaconsRef]);
+
+  return (
+    <svg
+      ref={svgRef}
+      className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible"
+      aria-hidden="true"
+    >
+      <path ref={ghostRef} fill="none" strokeWidth="0.6" strokeLinecap="round" opacity="0.16" />
+      <path ref={haloRef} fill="none" strokeWidth="2.8" strokeLinecap="round" opacity="0.16" />
+      <path ref={coreRef} fill="none" strokeWidth="1.1" strokeLinecap="round" opacity="0.88" />
+      <circle ref={beadLRef} r="2.1" fill="#ffffff" opacity="0.95" />
+      <circle ref={beadRRef} r="2.1" fill="#ffffff" opacity="0.95" />
+    </svg>
+  );
+};
+
+
+============================================================
+FILE: src/components/TetherOverlay.tsx (10734 bytes)
+============================================================
+import React, { useEffect, useRef } from 'react';
+import type { ProjectedStageBeacon } from './Galaxy3DViewport';
+import { STAGES } from '../lib/qualityEngine';
+import type { WorkflowPlan } from '../types/quality';
+
+const STAGE_BRIDGE_COLORS = [
+  '#f43f5e',
+  '#fb7185',
+  '#fb923c',
+  '#f59e0b',
+  '#facc15',
+  '#38bdf8',
+  '#22d3ee',
+  '#34d399',
+  '#a78bfa',
+];
+
+interface TetherOverlayProps {
+  activeStageRef: React.MutableRefObject<number>;
+  planRef: React.MutableRefObject<WorkflowPlan | null>;
+  leftCardPortRefs: React.MutableRefObject<Array<HTMLElement | null>>;
+  cardPortRefs: React.MutableRefObject<Array<HTMLElement | null>>;
+  beaconsRef: React.MutableRefObject<ProjectedStageBeacon[]>;
+}
+
+/**
+ * Bidirectional 60fps SVG Bezier Tether Bridge:
+ *   LEFT[activeStage] ──► 3D Starburst Beacon ◄── RIGHT[activeStage]
+ * Zero feGaussianBlur filters + cached card rects for locked 60fps smoothness!
+ */
+export const TetherOverlay: React.FC<TetherOverlayProps> = ({
+  activeStageRef,
+  planRef,
+  leftCardPortRefs,
+  cardPortRefs,
+  beaconsRef,
+}) => {
+  const svgRef = useRef<SVGSVGElement>(null);
+
+  // Right tethers (active stage + subtle reached history)
+  const rGlowRefs = useRef<Array<SVGPathElement | null>>([]);
+  const rCoreRefs = useRef<Array<SVGPathElement | null>>([]);
+  const rPulseRef = useRef<SVGCircleElement | null>(null);
+  const rDotRef = useRef<SVGCircleElement | null>(null);
+
+  // Left tether (active stage only — bold crisp bridge completing Left ↔ 3D ↔ Right!)
+  const lGlowRef = useRef<SVGPathElement | null>(null);
+  const lCoreRef = useRef<SVGPathElement | null>(null);
+  const lPulseRef = useRef<SVGCircleElement | null>(null);
+  const lDotRef = useRef<SVGCircleElement | null>(null);
+
+  useEffect(() => {
+    const mkRect = () => ({ left: 0, right: 0, top: 0, height: 0, valid: false });
+    const rightRects = Array.from({ length: STAGES.length }, mkRect);
+    const leftRects = Array.from({ length: STAGES.length }, mkRect);
+    let svgLeft = 0, svgTop = 0;
+    let lastMeasuredStage = -1;
+    let lastMeasureTs = 0;
+
+    const measure = () => {
+      const svg = svgRef.current;
+      if (!svg) return;
+      const sr = svg.getBoundingClientRect();
+      svgLeft = sr.left;
+      svgTop = sr.top;
+
+      for (let i = 0; i < STAGES.length; i++) {
+        const rel = cardPortRefs.current[i];
+        if (rel) {
+          const r = rel.getBoundingClientRect();
+          rightRects[i].left = r.left;
+          rightRects[i].right = r.right;
+          rightRects[i].top = r.top;
+          rightRects[i].height = r.height;
+          rightRects[i].valid = r.width > 0 && r.bottom >= sr.top + 6 && r.top <= sr.bottom - 6;
+        } else {
+          rightRects[i].valid = false;
+        }
+
+        const lel = leftCardPortRefs.current[i];
+        if (lel) {
+          const r = lel.getBoundingClientRect();
+          leftRects[i].left = r.left;
+          leftRects[i].right = r.right;
+          leftRects[i].top = r.top;
+          leftRects[i].height = r.height;
+          leftRects[i].valid = r.width > 0 && r.bottom >= sr.top + 6 && r.top <= sr.bottom - 6;
+        } else {
+          leftRects[i].valid = false;
+        }
+      }
+      lastMeasureTs = performance.now();
+    };
+
+    window.addEventListener('resize', measure, { passive: true });
+    window.addEventListener('scroll', measure, { passive: true, capture: true });
+    measure();
+
+    let raf = 0;
+    let t = 0;
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const loop = (now: number) => {
+      t = (t + 0.015) % 1;
+      const curStage = activeStageRef.current;
+      if (curStage !== lastMeasuredStage || now - lastMeasureTs > 280) {
+        lastMeasuredStage = curStage;
+        measure();
+      }
+
+      const beacons = beaconsRef.current;
+      const curPlan = planRef.current;
+
+      if (beacons.length === STAGES.length) {
+        const beacon = beacons[curStage];
+        const isBlocked = curPlan?.stages?.[curStage]?.status === 'blocked';
+        const activeColor = isBlocked ? '#fb7185' : STAGE_BRIDGE_COLORS[curStage] || '#38bdf8';
+
+        // 1) Right side tethers (all active/reached subtle + bold active)
+        for (let i = 0; i < STAGES.length; i++) {
+          const gEl = rGlowRefs.current[i];
+          const cEl = rCoreRefs.current[i];
+          const pr = rightRects[i];
+          const b = beacons[i];
+          const isAct = i === curStage;
+
+          if (!gEl || !cEl || !pr.valid || !b || !b.visible || (!isAct && i > curStage)) {
+            if (gEl) gEl.setAttribute('opacity', '0');
+            if (cEl) cEl.setAttribute('opacity', '0');
+            continue;
+          }
+
+          const x2 = b.x - svgLeft;
+          const y2 = b.y - svgTop;
+          const x1 = pr.left - svgLeft;
+          const y1 = pr.top + pr.height * 0.5 - svgTop;
+          const span = Math.max(52, Math.abs(x2 - x1) * 0.45);
+          const cx1 = x1 - span;
+          const cx2 = x2 + span * 0.65;
+          const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${cx1.toFixed(1)} ${y1.toFixed(1)}, ${cx2.toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+          const col = curPlan?.stages?.[i]?.status === 'blocked' ? '#fb7185' : STAGE_BRIDGE_COLORS[i];
+
+          gEl.setAttribute('d', d);
+          gEl.setAttribute('stroke', col);
+          gEl.setAttribute('stroke-width', isAct ? '2.2' : '1.0');
+          gEl.setAttribute('opacity', isAct ? '0.16' : '0.04');
+
+          cEl.setAttribute('d', d);
+          cEl.setAttribute('stroke', col);
+          cEl.setAttribute('stroke-width', isAct ? '0.85' : '0.45');
+          cEl.setAttribute('opacity', isAct ? '0.86' : '0.15');
+          cEl.setAttribute('stroke-dasharray', isAct ? 'none' : '2 5');
+
+          if (isAct) {
+            if (rDotRef.current) {
+              rDotRef.current.setAttribute('cx', x1.toFixed(1));
+              rDotRef.current.setAttribute('cy', y1.toFixed(1));
+              rDotRef.current.setAttribute('fill', activeColor);
+              rDotRef.current.setAttribute('opacity', '1');
+            }
+            if (rPulseRef.current && !prefersReduced) {
+              const p = t;
+              const inv = 1 - p;
+              const px = inv * inv * inv * x1 + 3 * inv * inv * p * cx1 + 3 * inv * p * p * cx2 + p * p * p * x2;
+              const py = inv * inv * inv * y1 + 3 * inv * inv * p * y1 + 3 * inv * p * p * y2 + p * p * p * y2;
+              rPulseRef.current.setAttribute('cx', px.toFixed(1));
+              rPulseRef.current.setAttribute('cy', py.toFixed(1));
+              rPulseRef.current.setAttribute('opacity', '1');
+            }
+          }
+        }
+
+        // 2) Left side active tether connecting live-scrolled LEFT[curStage] -> SAME 3D Starburst Beacon!
+        const liveLeftEl = leftCardPortRefs.current[curStage];
+        const lpr = leftRects[curStage];
+        if (liveLeftEl && lpr) {
+          const lr = liveLeftEl.getBoundingClientRect();
+          lpr.left = lr.left;
+          lpr.right = lr.right;
+          lpr.top = lr.top;
+          lpr.height = lr.height;
+          lpr.valid = lr.width > 0 && lr.bottom >= svgTop + 6 && lr.top <= svgTop + (svgRef.current?.clientHeight || window.innerHeight) - 6;
+        }
+        if (lpr && lpr.valid && beacon && beacon.visible) {
+          const lx1 = lpr.right - svgLeft;
+          const ly1 = lpr.top + lpr.height * 0.5 - svgTop;
+          const lx2 = beacon.x - svgLeft;
+          const ly2 = beacon.y - svgTop;
+          const lSpan = Math.max(52, Math.abs(lx2 - lx1) * 0.45);
+          const lcx1 = lx1 + lSpan;
+          const lcx2 = lx2 - lSpan * 0.65;
+          const ld = `M ${lx1.toFixed(1)} ${ly1.toFixed(1)} C ${lcx1.toFixed(1)} ${ly1.toFixed(1)}, ${lcx2.toFixed(1)} ${ly2.toFixed(1)}, ${lx2.toFixed(1)} ${ly2.toFixed(1)}`;
+
+          if (lGlowRef.current) {
+            lGlowRef.current.setAttribute('d', ld);
+            lGlowRef.current.setAttribute('stroke', activeColor);
+            lGlowRef.current.setAttribute('opacity', '0.16');
+          }
+          if (lCoreRef.current) {
+            lCoreRef.current.setAttribute('d', ld);
+            lCoreRef.current.setAttribute('stroke', activeColor);
+            lCoreRef.current.setAttribute('opacity', '0.86');
+          }
+          if (lDotRef.current) {
+            lDotRef.current.setAttribute('cx', lx1.toFixed(1));
+            lDotRef.current.setAttribute('cy', ly1.toFixed(1));
+            lDotRef.current.setAttribute('fill', activeColor);
+            lDotRef.current.setAttribute('opacity', '1');
+          }
+          if (lPulseRef.current && !prefersReduced) {
+            const p = t;
+            const inv = 1 - p;
+            const px = inv * inv * inv * lx1 + 3 * inv * inv * p * lcx1 + 3 * inv * p * p * lcx2 + p * p * p * lx2;
+            const py = inv * inv * inv * ly1 + 3 * inv * inv * p * ly1 + 3 * inv * p * p * ly2 + p * p * p * ly2;
+            lPulseRef.current.setAttribute('cx', px.toFixed(1));
+            lPulseRef.current.setAttribute('cy', py.toFixed(1));
+            lPulseRef.current.setAttribute('opacity', '1');
+          }
+        } else {
+          lGlowRef.current?.setAttribute('opacity', '0');
+          lCoreRef.current?.setAttribute('opacity', '0');
+          lDotRef.current?.setAttribute('opacity', '0');
+          lPulseRef.current?.setAttribute('opacity', '0');
+        }
+      }
+
+      raf = requestAnimationFrame(loop);
+    };
+
+    raf = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, { capture: true });
+    };
+  }, [activeStageRef, planRef, leftCardPortRefs, cardPortRefs, beaconsRef]);
+
+  return (
+    <svg
+      ref={svgRef}
+      className="pointer-events-none fixed inset-0 z-10 hidden h-full w-full overflow-visible lg:block"
+      aria-hidden="true"
+    >
+      {/* Left ↔ Center 3D Beacon active hairline tether */}
+      <path ref={lGlowRef} fill="none" strokeWidth="2.2" strokeLinecap="round" opacity="0" />
+      <path ref={lCoreRef} fill="none" strokeWidth="0.85" strokeLinecap="round" opacity="0" />
+      <circle ref={lDotRef} r="2.2" opacity="0" />
+      <circle ref={lPulseRef} r="2.0" fill="#ffffff" opacity="0" />
+
+      {/* Center 3D Beacon ↔ Right event stream hairline tethers */}
+      {STAGES.map((st, idx) => (
+        <g key={st.id}>
+          <path ref={(el) => { rGlowRefs.current[idx] = el; }} fill="none" strokeLinecap="round" opacity="0" />
+          <path ref={(el) => { rCoreRefs.current[idx] = el; }} fill="none" strokeLinecap="round" opacity="0" />
+        </g>
+      ))}
+      <circle ref={rDotRef} r="2.2" opacity="0" />
+      <circle ref={rPulseRef} r="2.0" fill="#ffffff" opacity="0" />
+    </svg>
+  );
+};
+
+
+============================================================
+FILE: src/components/VideoReplicaPanels.tsx (38866 bytes)
+============================================================
+import React, { useEffect, useMemo, useRef } from 'react';
+import { Check, Pause, Play, RotateCcw, ShieldAlert, SkipForward } from 'lucide-react';
+import { STAGES } from '../lib/qualityEngine';
+import type { QualityMeasurement, QualityReport, WorkflowPlan } from '../types/quality';
+
+const STAGE_POOL_META: Array<{ sub: string; kinds: string[]; fg: string; bg: string }> = [
+  { sub: '曲轴/发动机/设计', kinds: ['parts', 'engines', 'installations', 'suppliers', 'sites', 'designs', 'failures'], fg: '#f43f5e', bg: 'rgba(244,63,94,0.12)' },
+  { sub: '报告/测量记录', kinds: ['reports', 'measurements'], fg: '#fb7185', bg: 'rgba(251,113,133,0.11)' },
+  { sub: '批次/无损探伤', kinds: ['lots', 'ndt_scans'], fg: '#fb923c', bg: 'rgba(251,146,60,0.11)' },
+  { sub: '根因/证据/传感', kinds: ['causes', 'evidence', 'sensor_logs'], fg: '#f59e0b', bg: 'rgba(245,158,11,0.11)' },
+  { sub: '永久措施/SPC', kinds: ['actions', 'spc_samples'], fg: '#facc15', bg: 'rgba(250,204,21,0.10)' },
+  { sub: 'FMEA/控制计划', kinds: ['revisions', 'risk_rows', 'control_rows', 'revision_links'], fg: '#38bdf8', bg: 'rgba(56,189,248,0.10)' },
+  { sub: '计量校准/回执', kinds: ['calibrations'], fg: '#22d3ee', bg: 'rgba(34,211,238,0.10)' },
+  { sub: '独立验证记录', kinds: ['verifications'], fg: '#34d399', bg: 'rgba(52,211,153,0.10)' },
+  { sub: '闭环归档认定', kinds: [], fg: '#a78bfa', bg: 'rgba(167,139,250,0.10)' },
+];
+
+/* -----------------------------------------------------------
+   1) TOP 4-PANEL DENSE TELEMETRY BAND (SYNCED TO MASTER CLOCK!)
+----------------------------------------------------------- */
+export type ProgressDomUpdater = (prog: number) => void;
+
+export const TopTelemetryBand: React.FC<{
+  plan: WorkflowPlan | null;
+  activeStage: number;
+  updaterRef: React.MutableRefObject<ProgressDomUpdater | null>;
+  measurements: QualityMeasurement[];
+}> = ({ plan, activeStage, updaterRef, measurements }) => {
+  const glowCurveRef = useRef<SVGPathElement>(null);
+  const curveRef = useRef<SVGPathElement>(null);
+  const areaRef = useRef<SVGPathElement>(null);
+  const dotRef = useRef<SVGCircleElement>(null);
+  const haloRef = useRef<SVGCircleElement>(null);
+
+  const traceLines = useMemo(() => {
+    if (!plan) return [];
+    const out: Array<{ k: string; c: string; v: string }> = [
+      { k: 'INIT', c: '#38bdf8', v: `LOAD ${plan.failure.failure_uid} // ${plan.failure.part_uid || '缺省'}` },
+      { k: 'LINK', c: '#facc15', v: `${plan.failure.supplier_uid || 'NULL'} → ${plan.failure.supplier_lot_uid || 'NULL'}` },
+    ];
+    for (let i = 0; i <= activeStage; i++) {
+      const s = plan.stages[i];
+      if (!s) continue;
+      out.push({
+        k: `S0${i + 1}`,
+        c: s.status === 'blocked' ? '#fb7185' : STAGES[i]?.color || '#4ade80',
+        v: `${s.title} · ${s.evidence.length || 0} 证据`,
+      });
+    }
+    return out.slice(-6);
+  }, [plan, activeStage]);
+
+  // Register direct DOM curve updater with App's single master rAF clock!
+  useEffect(() => {
+    const W = 320, H = 74, steps = 26;
+    const update = (rawProg: number) => {
+      const prog = Math.max(0.05, Math.min(1, rawProg));
+      let d = '';
+      let lastX = 8, lastY = H - 10;
+      for (let i = 0; i <= steps; i++) {
+        const u = (i / steps) * prog;
+        const x = 8 + u * (W - 18);
+        const y = H - 10 - Math.pow(u, 1.55) * (H - 20) + Math.sin(u * 14) * 1.2;
+        d += i === 0 ? `M${x.toFixed(1)},${y.toFixed(1)}` : ` L${x.toFixed(1)},${y.toFixed(1)}`;
+        lastX = x;
+        lastY = y;
+      }
+      if (glowCurveRef.current) glowCurveRef.current.setAttribute('d', d);
+      if (curveRef.current) curveRef.current.setAttribute('d', d);
+      if (areaRef.current) areaRef.current.setAttribute('d', `${d} L${lastX.toFixed(1)},${H} L8,${H} Z`);
+      if (dotRef.current) {
+        dotRef.current.setAttribute('cx', lastX.toFixed(1));
+        dotRef.current.setAttribute('cy', lastY.toFixed(1));
+      }
+      if (haloRef.current) {
+        haloRef.current.setAttribute('cx', lastX.toFixed(1));
+        haloRef.current.setAttribute('cy', lastY.toFixed(1));
+      }
+    };
+    updaterRef.current = update;
+    update(0.42);
+    return () => {
+      if (updaterRef.current === update) updaterRef.current = null;
+    };
+  }, [updaterRef]);
+
+  const failMeas = measurements.filter((m) => m.judgement === '不合格');
+  const firstFail = failMeas[0];
+  const passCount = measurements.filter((m) => m.judgement === '合格').length;
+
+  return (
+    <div className="grid shrink-0 grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-[1.1fr_1fr_1.15fr_0.75fr]">
+      {/* Panel A: Live Colored Terminal Stream */}
+      <div className="flex h-[106px] flex-col overflow-hidden rounded-xs border border-white/10 bg-[#050a11] px-2.5 py-1.5">
+        <div className="mb-1 flex shrink-0 items-center justify-between font-mono-tech text-[10px]">
+          <span className="font-semibold text-cyan-300">01 追溯查询终端</span>
+          <span className="text-emerald-400">实时运行</span>
+        </div>
+        <div className="flex-1 overflow-hidden space-y-[2px] font-mono-tech text-[9.5px] leading-[1.28]">
+          {traceLines.slice(-5).map((l, idx) => (
+            <div key={idx} className="truncate">
+              <span className="mr-1.5 font-bold" style={{ color: l.c }}>{l.k}</span>
+              <span className="text-slate-300">{l.v}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Panel B: Stage Execution Matrix */}
+      <div className="flex h-[106px] flex-col overflow-hidden rounded-xs border border-white/10 bg-[#050a11] px-2.5 py-1.5">
+        <div className="mb-1 flex shrink-0 items-center justify-between font-mono-tech text-[10px]">
+          <span className="font-semibold text-amber-300">02 三模型闭环矩阵</span>
+          <span className="text-slate-400">0{activeStage + 1} / 09</span>
+        </div>
+        <div className="grid flex-1 grid-cols-3 gap-1">
+          {STAGES.map((st, idx) => {
+            const reached = idx <= activeStage;
+            const cur = idx === activeStage;
+            const blk = plan?.stages?.[idx]?.status === 'blocked';
+            return (
+              <div
+                key={st.id}
+                className="flex items-center justify-between rounded-[2px] border px-1.5 py-[2px] font-mono-tech text-[9.5px]"
+                style={{
+                  borderColor: cur ? (blk ? '#fb7185' : st.color) : 'rgba(51,65,85,0.45)',
+                  backgroundColor: cur ? 'rgba(14,32,48,0.9)' : reached ? 'rgba(15,23,42,0.55)' : 'rgba(2,6,12,0.65)',
+                  color: blk ? '#fda4af' : reached ? '#e2e8f0' : '#475569',
+                }}
+              >
+                <span className="truncate">0{idx + 1} {st.shortLabel.slice(0, 2)}</span>
+                <span
+                  className="h-1.5 w-1.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: blk ? '#f43f5e' : reached ? st.color : '#334155' }}
+                />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Panel C: Live Sweeping Emerald Parabolic Curve */}
+      <div className="flex h-[106px] flex-col overflow-hidden rounded-xs border border-white/10 bg-[#050a11] px-2 py-1.5">
+        <div className="flex shrink-0 items-center justify-between px-0.5 font-mono-tech text-[10px]">
+          <span className="font-semibold text-emerald-300">03 扫描收敛曲线</span>
+          <span className="text-slate-400">
+            合格 <strong className="text-emerald-400">{passCount}</strong> / 超差 <strong className="text-rose-400">{failMeas.length}</strong>
+          </span>
+        </div>
+        <svg viewBox="0 0 320 74" className="min-h-0 flex-1 w-full" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="vidSweepFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#4ade80" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#050a11" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <line x1="0" y1="22" x2="320" y2="22" stroke="rgba(148,163,184,0.14)" strokeDasharray="3 5" strokeWidth="0.8" />
+          <line x1="0" y1="48" x2="320" y2="48" stroke="rgba(148,163,184,0.1)" strokeDasharray="3 5" strokeWidth="0.8" />
+          <path ref={areaRef} fill="url(#vidSweepFill)" />
+          <path ref={glowCurveRef} fill="none" stroke="#4ade80" strokeWidth="6" strokeLinecap="round" opacity="0.24" />
+          <path ref={curveRef} fill="none" stroke="#e2ffe9" strokeWidth="2.0" strokeLinecap="round" />
+          <circle ref={haloRef} r="7.5" fill="rgba(74,222,128,0.28)" />
+          <circle ref={dotRef} r="3.2" fill="#ffffff" />
+        </svg>
+      </div>
+
+      {/* Panel D: Critical Out-of-Spec Readout */}
+      <div className="flex h-[106px] flex-col justify-between overflow-hidden rounded-xs border border-amber-400/20 bg-[#0b0905] px-3 py-1.5">
+        <div className="font-mono-tech text-[10px] font-semibold text-amber-300">04 关键异常读数</div>
+        {firstFail ? (
+          <div>
+            <div className="truncate text-[11px] text-slate-300">{firstFail.metric}</div>
+            <div className="flex items-baseline gap-1 font-display">
+              <span className="text-2xl font-bold leading-none text-rose-400 tabular-nums">{firstFail.value}</span>
+              <span className="font-mono-tech text-[10px] text-slate-400">{firstFail.unit}</span>
+            </div>
+            <div className="font-mono-tech text-[9.5px] text-slate-500">
+              限值 {firstFail.lower ?? '-'} ~ {firstFail.upper ?? '-'}
+            </div>
+          </div>
+        ) : (
+          <div className="font-mono-tech text-xs text-emerald-300">当前无超差测量项</div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/* -----------------------------------------------------------
+   2) LEFT 9-STAGE CORRESPONDING RAINBOW BAR CARDS
+      (1:1 EXACT ORDER, COLOR, POOL & LIVE HIT MATCH WITH RIGHT!)
+----------------------------------------------------------- */
+export const LeftBarColumn: React.FC<{
+  categoryTotals: Record<string, number>;
+  hitsByStage: Array<Set<string>>;
+  activeStage: number;
+  plan: WorkflowPlan | null;
+  scanProgressRef: React.MutableRefObject<number>;
+  onSelectStage: (idx: number) => void;
+  leftCardPortRefs: React.MutableRefObject<Array<HTMLElement | null>>;
+}> = ({ categoryTotals, hitsByStage, activeStage, plan, scanProgressRef, onSelectStage, leftCardPortRefs }) => {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const hoveredRef = useRef(false);
+  const activeStageRef = useRef(activeStage);
+  const fillRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const numRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const totalsRef = useRef<Array<{ pct: number; total: number; hit: number }>>([]);
+  const copy0Refs = useRef<Array<HTMLButtonElement | null>>([]);
+  const copy1Refs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const CARD_H = 44;
+  const GAP = 5;
+  const STRIDE = CARD_H + GAP;
+
+  const rows = useMemo(() => {
+    const raw = STAGES.map((st, idx) => {
+      const meta = STAGE_POOL_META[idx];
+      const poolTotal = meta.kinds.reduce((sum, k) => sum + (categoryTotals[k] || 0), 0);
+      const hitCount = hitsByStage[idx]?.size ?? 0;
+      const blocked = plan?.stages?.[idx]?.status === 'blocked';
+      return {
+        idx,
+        code: `0${idx + 1}`,
+        label: st.shortLabel,
+        sub: meta.sub,
+        fg: blocked ? '#fb7185' : meta.fg,
+        bg: blocked ? 'rgba(244,63,94,0.14)' : meta.bg,
+        total: poolTotal,
+        hit: hitCount,
+        blocked,
+      };
+    });
+    const max = Math.max(1, ...raw.map((r) => r.total));
+    return raw.map((r) => ({
+      ...r,
+      pct: r.total === 0 ? 18 : Math.max(20, Math.round((r.total / max) * 100)),
+    }));
+  }, [categoryTotals, hitsByStage, plan]);
+
+  useEffect(() => { activeStageRef.current = activeStage; }, [activeStage]);
+  useEffect(() => {
+    totalsRef.current = rows.map((r) => ({ pct: r.pct, total: r.total, hit: r.hit }));
+  }, [rows]);
+
+  // Smooth GPU-accelerated vertical infinite scroll loop + synced horizontal bar fills
+  useEffect(() => {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const totalHeight = rows.length * STRIDE;
+    let raf = 0;
+    let offset = 0;
+    let lastTs = performance.now();
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+
+      const track = trackRef.current;
+      const vp = viewportRef.current;
+      if (track && vp && totalHeight > 0) {
+        if (!prefersReduced && !hoveredRef.current) {
+          // Gentle, buttery continuous upward scroll like the reference video!
+          offset = (offset + dt * 26) % totalHeight;
+        }
+        track.style.transform = `translate3d(0, ${(-offset).toFixed(2)}px, 0)`;
+
+        // Point leftCardPortRefs[idx] to whichever duplicate copy is currently inside the viewport
+        const vpH = vp.clientHeight;
+        for (let i = 0; i < rows.length; i++) {
+          const y0 = i * STRIDE - offset;
+          const y1 = (i + rows.length) * STRIDE - offset;
+          const visible0 = y0 + CARD_H * 0.5 >= 0 && y0 + CARD_H * 0.5 <= vpH;
+          const visible1 = y1 + CARD_H * 0.5 >= 0 && y1 + CARD_H * 0.5 <= vpH;
+          leftCardPortRefs.current[i] = visible0
+            ? copy0Refs.current[i]
+            : visible1
+            ? copy1Refs.current[i]
+            : copy0Refs.current[i];
+        }
+      }
+
+      // Sync crisp horizontal fill bars & rolling display numbers cleanly
+      const prog = Math.max(0.05, Math.min(1, scanProgressRef.current));
+      const cur = activeStageRef.current;
+      const meta = totalsRef.current;
+      for (let i = 0; i < meta.length; i++) {
+        const m = meta[i];
+        const stageScale = i < cur ? 1 : i === cur ? 0.55 + 0.45 * prog : 0.25 + 0.35 * prog;
+        const fillEl = fillRefs.current[i];
+        if (fillEl) {
+          const w = (m.pct / 100) * stageScale;
+          fillEl.style.transform = `scaleX(${Math.max(0.04, Math.min(1, w)).toFixed(3)})`;
+        }
+        const nEl = numRefs.current[i];
+        if (nEl) {
+          const target = m.total > 0 ? m.total : m.hit;
+          if (target > 0) {
+            const val = Math.round(target * (i <= cur ? 1 : 0.65 + 0.35 * prog));
+            const nextTxt = String(val);
+            if (nEl.textContent !== nextTxt) nEl.textContent = nextTxt;
+          } else if (nEl.textContent !== '—') {
+            nEl.textContent = '—';
+          }
+        }
+      }
+
+      raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [rows.length, STRIDE, scanProgressRef, leftCardPortRefs]);
+
+  const renderCard = (r: (typeof rows)[number], copyIdx: 0 | 1) => {
+    const isActive = r.idx === activeStage;
+    const isReached = r.idx <= activeStage;
+    return (
+      <button
+        key={`${copyIdx}-${r.code}`}
+        ref={(el) => {
+          if (copyIdx === 0) copy0Refs.current[r.idx] = el;
+          else copy1Refs.current[r.idx] = el;
+        }}
+        type="button"
+        onClick={() => onSelectStage(r.idx)}
+        className={`relative flex w-full shrink-0 items-center justify-between overflow-hidden rounded-[2px] border px-2.5 text-left transition-[opacity,border-color] duration-200 cursor-pointer ${
+          isActive ? 'ring-1 ring-white/80 opacity-100' : isReached ? 'opacity-92 hover:opacity-100' : 'opacity-55 hover:opacity-90'
+        }`}
+        style={{
+          height: `${CARD_H}px`,
+          marginBottom: `${GAP}px`,
+          borderColor: isActive ? r.fg : `${r.fg}44`,
+          backgroundColor: r.bg,
+        }}
+      >
+        {/* Clean crisp horizontal bar fill (only bound ref on copy 0 + mirror CSS width on copy 1) */}
+        <div
+          ref={copyIdx === 0 ? (el) => { fillRefs.current[r.idx] = el; } : undefined}
+          className="pointer-events-none absolute inset-y-0 left-0 w-full origin-left opacity-28 transition-transform duration-150"
+          style={{
+            background: `linear-gradient(90deg, ${r.fg}14, ${r.fg}aa)`,
+            transform: copyIdx === 1 ? `scaleX(${Math.max(0.08, (r.pct / 100) * (isReached ? 1 : 0.45)).toFixed(3)})` : undefined,
+          }}
+        />
+        <div
+          className="pointer-events-none absolute bottom-0 left-0 h-[2px] w-full origin-left"
+          style={{
+            backgroundColor: r.fg,
+            opacity: isActive ? 0.95 : isReached ? 0.55 : 0.22,
+            transform: `scaleX(${Math.max(0.12, (r.pct / 100) * (isReached ? 1 : 0.45)).toFixed(3)})`,
+          }}
+        />
+        <div className="relative z-10 min-w-0 pr-1.5">
+          <div className="flex items-center gap-1 truncate text-[11px] font-semibold leading-tight text-white">
+            <span className="font-mono-tech text-[10px]" style={{ color: r.fg }}>{r.code}</span>
+            <span className="truncate">{r.label}</span>
+          </div>
+          <div className="truncate font-mono-tech text-[9px] leading-tight text-slate-200/85">
+            {r.hit > 0 ? (
+              <span className="text-emerald-300">命中 {r.hit} · {r.sub}</span>
+            ) : r.blocked ? (
+              <span className="text-rose-300">阻断 · {r.sub}</span>
+            ) : (
+              <span>{r.sub}</span>
+            )}
+          </div>
+        </div>
+        <span
+          ref={copyIdx === 0 ? (el) => { numRefs.current[r.idx] = el; } : undefined}
+          className="relative z-10 shrink-0 font-display text-lg font-bold leading-none tabular-nums"
+          style={{ color: r.fg, textShadow: isActive ? `0 0 12px ${r.fg}` : `0 0 8px ${r.fg}55` }}
+        >
+          {r.total > 0 ? r.total : (r.hit > 0 ? r.hit : '—')}
+        </span>
+      </button>
+    );
+  };
+
+  return (
+    <div
+      className="flex h-full min-h-0 flex-col overflow-hidden rounded-xs border border-white/10 bg-[#040910]"
+      onMouseEnter={() => { hoveredRef.current = true; }}
+      onMouseLeave={() => { hoveredRef.current = false; }}
+    >
+      <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-2.5 py-1 font-mono-tech text-[10px]">
+        <span className="font-semibold text-cyan-300">分阶段实体池</span>
+        <span className="text-slate-500">自动滚动 · 1:1</span>
+      </div>
+      <div
+        ref={viewportRef}
+        className="relative min-h-0 flex-1 overflow-hidden px-1.5"
+        style={{
+          maskImage: 'linear-gradient(to bottom, transparent 0%, black 6%, black 94%, transparent 100%)',
+          WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 6%, black 94%, transparent 100%)',
+        }}
+      >
+        <div ref={trackRef} className="py-1.5 will-change-transform">
+          {rows.map((r) => renderCard(r, 0))}
+          {rows.map((r) => renderCard(r, 1))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* -----------------------------------------------------------
+   3) RIGHT 9-STAGE EVENT STREAM (1:1 LOCKED WITH LEFT & 3D!)
+----------------------------------------------------------- */
+export const RightEventStream: React.FC<{
+  promptText: string;
+  plan: WorkflowPlan | null;
+  activeStage: number;
+  hitsByStage: Array<Set<string>>;
+  scanProgressRef: React.MutableRefObject<number>;
+  onSelectStage: (idx: number) => void;
+  cardPortRefs: React.MutableRefObject<Array<HTMLElement | null>>;
+}> = ({ promptText, plan, activeStage, hitsByStage, scanProgressRef, onSelectStage, cardPortRefs }) => {
+  const headerWaveRef = useRef<HTMLCanvasElement>(null);
+  const rowWaveRefs = useRef<Array<HTMLCanvasElement | null>>([]);
+  const activeStageRef = useRef(activeStage);
+  const metaRef = useRef<Array<{ color: string; blocked: boolean; hit: number }>>([]);
+
+  useEffect(() => { activeStageRef.current = activeStage; }, [activeStage]);
+  useEffect(() => {
+    metaRef.current = STAGES.map((st, idx) => {
+      const blk = plan?.stages?.[idx]?.status === 'blocked';
+      return {
+        color: blk ? '#fb7185' : STAGE_POOL_META[idx]?.fg || st.color,
+        blocked: blk,
+        hit: hitsByStage[idx]?.size ?? 0,
+      };
+    });
+  }, [plan, hitsByStage]);
+
+  // Single shared 60fps Canvas2D rAF loop: live glowing waveform graphs across the entire right column!
+  useEffect(() => {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let raf = 0;
+    let t = 0;
+    let lastTs = performance.now();
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (!prefersReduced) t += dt;
+
+      const curStage = activeStageRef.current;
+      const prog = Math.max(0.04, Math.min(1, scanProgressRef.current));
+      const metas = metaRef.current;
+      const activeCol = metas[curStage]?.color || '#facc15';
+
+      // 1) Top dual-channel sweeping live waveform strip under prompt echo
+      const hcv = headerWaveRef.current;
+      if (hcv) {
+        const ctx = hcv.getContext('2d');
+        if (ctx) {
+          const W = hcv.width;
+          const H = hcv.height;
+          ctx.clearRect(0, 0, W, H);
+          // center reference line
+          ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(0, H * 0.5);
+          ctx.lineTo(W, H * 0.5);
+          ctx.stroke();
+
+          // secondary cyan shimmer wave
+          ctx.strokeStyle = 'rgba(56,189,248,0.55)';
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          for (let x = 0; x <= W; x += 2) {
+            const u = x / W;
+            const env = Math.sin(u * Math.PI);
+            const y = H * 0.5 + Math.sin(u * 20 + t * 3.8) * H * 0.28 * env;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          // primary filled stage/gold wave
+          ctx.beginPath();
+          for (let x = 0; x <= W; x += 2) {
+            const u = x / W;
+            const env = 0.35 + 0.65 * Math.sin(u * Math.PI);
+            const y = H * 0.54 - (Math.sin(u * 16 - t * 4.6) * 0.65 + Math.cos(u * 34 + t * 2.5) * 0.35) * env * H * 0.34;
+            if (x === 0) ctx.moveTo(x, H);
+            ctx.lineTo(x, y);
+          }
+          ctx.lineTo(W, H);
+          ctx.closePath();
+          const g = ctx.createLinearGradient(0, 0, 0, H);
+          g.addColorStop(0, `${activeCol}52`);
+          g.addColorStop(1, `${activeCol}02`);
+          ctx.fillStyle = g;
+          ctx.fill();
+
+          ctx.strokeStyle = activeCol;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          for (let x = 0; x <= W; x += 2) {
+            const u = x / W;
+            const env = 0.35 + 0.65 * Math.sin(u * Math.PI);
+            const y = H * 0.54 - (Math.sin(u * 16 - t * 4.6) * 0.65 + Math.cos(u * 34 + t * 2.5) * 0.35) * env * H * 0.34;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      }
+
+      // 2) Per-stage flowing live waveform graph inside each of the 9 right rows
+      for (let i = 0; i < metas.length; i++) {
+        const cv = rowWaveRefs.current[i];
+        if (!cv) continue;
+        const ctx = cv.getContext('2d');
+        if (!ctx) continue;
+        const m = metas[i];
+        const W = cv.width;
+        const H = cv.height;
+        const isActive = i === curStage;
+        const isReached = i <= curStage;
+
+        ctx.clearRect(0, 0, W, H);
+
+        // faint horizontal baseline
+        ctx.strokeStyle = `${m.color}${isActive ? '33' : '1a'}`;
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(0, H * 0.62);
+        ctx.lineTo(W, H * 0.62);
+        ctx.stroke();
+
+        const amp = isActive ? H * 0.34 : isReached ? H * 0.22 * (0.65 + 0.35 * Math.min(1, m.hit / 12)) : H * 0.09;
+        const freq = 10 + (i % 4) * 3.5;
+        const spd = isActive ? 5.0 : isReached ? 3.2 : 1.6;
+        const phase = i * 1.37;
+
+        // soft filled area under waveform
+        ctx.beginPath();
+        ctx.moveTo(0, H);
+        for (let x = 0; x <= W; x += 2) {
+          const u = x / W;
+          const env = 0.18 + 0.82 * u; // subtly opens stronger on the right side
+          const wave =
+            Math.sin(u * freq - t * spd + phase) * 0.62 +
+            Math.cos(u * (freq * 2.15) + t * (spd * 0.6) - phase) * 0.38;
+          const y = H * 0.62 - wave * amp * env;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(W, H);
+        ctx.closePath();
+        const wg = ctx.createLinearGradient(0, 0, 0, H);
+        wg.addColorStop(0, `${m.color}${isActive ? '4a' : isReached ? '26' : '10'}`);
+        wg.addColorStop(1, `${m.color}02`);
+        ctx.fillStyle = wg;
+        ctx.fill();
+
+        // crisp glowing waveform curve
+        ctx.strokeStyle = m.color;
+        ctx.globalAlpha = isActive ? 0.96 : isReached ? 0.65 : 0.28;
+        ctx.lineWidth = isActive ? 1.55 : 1.1;
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 2) {
+          const u = x / W;
+          const env = 0.18 + 0.82 * u;
+          const wave =
+            Math.sin(u * freq - t * spd + phase) * 0.62 +
+            Math.cos(u * (freq * 2.15) + t * (spd * 0.6) - phase) * 0.38;
+          const y = H * 0.62 - wave * amp * env;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // traveling glowing pulse dot along active row's wave
+        if (isActive) {
+          const dotU = (t * 0.48 + prog * 0.3) % 1;
+          const dotEnv = 0.18 + 0.82 * dotU;
+          const dotWave =
+            Math.sin(dotU * freq - t * spd + phase) * 0.62 +
+            Math.cos(dotU * (freq * 2.15) + t * (spd * 0.6) - phase) * 0.38;
+          const dx = dotU * W;
+          const dy = H * 0.62 - dotWave * amp * dotEnv;
+          ctx.fillStyle = '#ffffff';
+          ctx.globalAlpha = 0.95;
+          ctx.beginPath();
+          ctx.arc(dx, dy, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [scanProgressRef]);
+
+  return (
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[#040910]">
+      <div className="flex shrink-0 items-center justify-between border-b border-white/[0.06] px-2.5 py-1 font-mono-tech text-[10px]">
+        <span className="font-semibold text-amber-300">步骤追踪事件流</span>
+        <span className="text-emerald-400">波形 · 0{activeStage + 1}/09</span>
+      </div>
+      <div className="shrink-0 border-b border-amber-400/15 bg-[#120d06]/70 px-2.5 py-1 font-mono-tech text-[9.5px] text-amber-200 truncate">
+        &gt; {promptText}
+      </div>
+      <div className="relative h-[30px] shrink-0 overflow-hidden border-b border-white/[0.06] bg-[#03070e]">
+        <canvas ref={headerWaveRef} width={280} height={30} className="block h-full w-full" />
+        <span className="pointer-events-none absolute left-2 top-0.5 font-mono-tech text-[8.5px] text-amber-300/80">
+          实时信号波形
+        </span>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1 py-0.5">
+        {STAGES.map((st, idx) => {
+          const pStage = plan?.stages?.[idx];
+          const cur = idx === activeStage;
+          const reached = idx <= activeStage;
+          const blk = pStage?.status === 'blocked';
+          const hit = hitsByStage[idx]?.size ?? 0;
+          const accent = blk ? '#fb7185' : st.color;
+          const leftColor = blk ? '#fb7185' : STAGE_POOL_META[idx]?.fg || st.color;
+          return (
+            <button
+              key={`${plan?.failure?.failure_uid}-${st.id}`}
+              ref={(el) => { cardPortRefs.current[idx] = el; }}
+              type="button"
+              onClick={() => onSelectStage(idx)}
+              className={`relative flex min-h-0 flex-1 w-full flex-col justify-center gap-[1px] overflow-hidden border-0 border-b border-white/[0.045] px-2.5 py-1 text-left transition-[opacity,background] duration-200 last:border-b-0 cursor-pointer ${
+                cur ? 'opacity-100' : reached ? 'opacity-90 hover:opacity-100' : 'opacity-46 hover:opacity-82'
+              }`}
+              style={{
+                background: cur
+                  ? `linear-gradient(90deg, ${leftColor}1c 0%, rgba(4,9,16,0) 75%)`
+                  : 'transparent',
+              }}
+            >
+              {/* Sleek left hairline indicator on active stage (no full box border) */}
+              {cur && (
+                <span
+                  className="pointer-events-none absolute inset-y-1 left-0 w-[2px]"
+                  style={{ backgroundColor: leftColor, boxShadow: `0 0 8px ${leftColor}` }}
+                />
+              )}
+              {/* Right-side flowing live waveform graph */}
+              <canvas
+                ref={(el) => { rowWaveRefs.current[idx] = el; }}
+                width={200}
+                height={38}
+                className="pointer-events-none absolute inset-y-0 right-0 h-full w-[68%]"
+              />
+              {/* Subtle left scrim keeping typography super crisp */}
+              <div
+                className="pointer-events-none absolute inset-y-0 left-0 w-[50%]"
+                style={{
+                  background: 'linear-gradient(90deg, rgba(4,9,16,0.88) 45%, rgba(4,9,16,0))',
+                }}
+              />
+              <div className="relative z-10 flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 truncate text-[11px] font-semibold leading-tight text-white">
+                  {blk ? (
+                    <ShieldAlert className="h-3 w-3 shrink-0 text-rose-400" />
+                  ) : cur ? (
+                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: leftColor }} />
+                  ) : reached ? (
+                    <Check className="h-3 w-3 shrink-0" style={{ color: accent }} />
+                  ) : (
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-slate-600" />
+                  )}
+                  <span className="font-mono-tech text-[10px]" style={{ color: leftColor }}>0{idx + 1}</span>
+                  <span className="truncate">{st.shortLabel}</span>
+                </span>
+                <span
+                  className="shrink-0 font-mono-tech text-[10.5px] font-bold"
+                  style={{ color: leftColor, textShadow: cur ? `0 0 8px ${leftColor}` : 'none' }}
+                >
+                  {blk ? '阻断' : hit > 0 ? hit : '待办'}
+                </span>
+              </div>
+              {pStage && (
+                <p className="relative z-10 truncate font-mono-tech text-[9px] leading-tight text-slate-300/85">
+                  {pStage.summary}
+                </p>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+/* -----------------------------------------------------------
+   4) BOTTOM-CENTER DENSE MEASUREMENT MATRIX LEDGER
+----------------------------------------------------------- */
+export const BottomMatrixLedger: React.FC<{
+  measurements: QualityMeasurement[];
+  reports: QualityReport[];
+  onOpenReport: (r: QualityReport) => void;
+}> = ({ measurements, reports, onOpenReport }) => {
+  const repMap = Object.fromEntries(reports.map((r) => [r.report_uid, r]));
+  return (
+    <div className="flex h-full flex-col overflow-hidden rounded-xs border border-white/10 bg-[#040910]">
+      <div className="flex items-center justify-between border-b border-white/10 px-3 py-1 font-mono-tech text-[10px]">
+        <span className="font-semibold text-cyan-300">实测证据明细矩阵</span>
+        <span className="text-slate-500">{measurements.length} 条记录 · 点击打开报告</span>
+      </div>
+      <div className="flex-1 overflow-auto">
+        <table className="w-full border-collapse font-mono-tech text-[10.5px]">
+          <thead className="sticky top-0 bg-[#07101c] text-slate-400">
+            <tr>
+              <th className="px-2.5 py-1 text-left">报告编号</th>
+              <th className="px-2 py-1 text-left">检验项目</th>
+              <th className="px-2 py-1 text-right">实测值</th>
+              <th className="px-2 py-1 text-center">规格区间</th>
+              <th className="px-2.5 py-1 text-right">判定</th>
+            </tr>
+          </thead>
+          <tbody>
+            {measurements.slice(0, 24).map((m) => {
+              const fail = m.judgement === '不合格';
+              const rep = repMap[m.report_uid];
+              return (
+                <tr
+                  key={m.measurement_uid}
+                  onClick={() => rep && onOpenReport(rep)}
+                  className={`border-t border-slate-800/45 transition-colors ${rep ? 'cursor-pointer hover:bg-cyan-500/12' : ''}`}
+                >
+                  <td className="px-2.5 py-1 text-slate-400 whitespace-nowrap">{m.report_uid.replace('REP-', '')}</td>
+                  <td className="px-2 py-1 text-slate-100 whitespace-nowrap">{m.metric}</td>
+                  <td className={`px-2 py-1 text-right font-semibold whitespace-nowrap ${fail ? 'text-rose-400' : 'text-emerald-300'}`}>
+                    {m.value} <span className="font-normal text-slate-500">{m.unit}</span>
+                  </td>
+                  <td className="px-2 py-1 text-center text-slate-400 whitespace-nowrap">
+                    {m.lower ?? '-'} ~ {m.upper ?? '-'}
+                  </td>
+                  <td className={`px-2.5 py-1 text-right font-semibold whitespace-nowrap ${fail ? 'text-rose-400' : 'text-slate-300'}`}>
+                    {m.judgement}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
+
+/* -----------------------------------------------------------
+   5) BOTTOM-RIGHT ICONIC GIANT GLOWING GREEN COUNTER
+      (60fps direct-DOM ticking synced to scanProgressRef!)
+----------------------------------------------------------- */
+export const GiantCounterPanel: React.FC<{
+  updaterRef: React.MutableRefObject<ProgressDomUpdater | null>;
+  totalUniverse: number;
+  hitsByStage: Array<Set<string>>;
+  activeStage: number;
+  isPlaying: boolean;
+  speed: 1 | 2 | 4;
+  onTogglePlay: () => void;
+  onReplay: () => void;
+  onStepNext: () => void;
+  onChangeSpeed: (s: 1 | 2 | 4) => void;
+}> = ({
+  updaterRef,
+  totalUniverse,
+  hitsByStage,
+  activeStage,
+  isPlaying,
+  speed,
+  onTogglePlay,
+  onReplay,
+  onStepNext,
+  onChangeSpeed,
+}) => {
+  const numRef = useRef<HTMLDivElement>(null);
+  const subRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const lastTextRef = useRef<string>('');
+
+  useEffect(() => {
+    const update = (rawProg: number) => {
+      const prog = Math.max(0, Math.min(1, rawProg));
+      const val = Math.round(prog * totalUniverse);
+      const formatted = val.toLocaleString();
+      if (formatted !== lastTextRef.current) {
+        lastTextRef.current = formatted;
+        if (numRef.current) numRef.current.textContent = formatted;
+        if (subRef.current) subRef.current.textContent = `${Math.round(prog * 100)}%`;
+      }
+      if (barRef.current) {
+        barRef.current.style.transform = `scaleX(${prog.toFixed(4)})`;
+      }
+    };
+    updaterRef.current = update;
+    update(0.42);
+    return () => {
+      if (updaterRef.current === update) updaterRef.current = null;
+    };
+  }, [updaterRef, totalUniverse]);
+
+  const bars = STAGES.map((st, idx) => ({ idx, c: st.color, n: hitsByStage[idx]?.size ?? 0 }));
+  const maxB = Math.max(1, ...bars.map((b) => b.n));
+
+  return (
+    <div className="flex h-full flex-col justify-between overflow-hidden rounded-xs border border-emerald-400/30 bg-[#05100c] px-3 py-2">
+      <div className="flex items-center justify-between font-mono-tech text-[10px]">
+        <span className="font-semibold text-emerald-300">实时扫描节点</span>
+        <div ref={subRef} className="text-emerald-400 font-semibold">42%</div>
+      </div>
+      <div className="flex items-end justify-between gap-2">
+        <div
+          ref={numRef}
+          className="font-display text-5xl font-bold leading-none text-emerald-400 glow-emerald tabular-nums"
+        >
+          633
+        </div>
+        <div className="flex h-11 flex-1 items-end justify-end gap-1">
+          {bars.map((b) => (
+            <div
+              key={b.idx}
+              className="w-2 rounded-t-[1px] transition-[height,background-color] duration-300"
+              style={{
+                height: `${b.idx <= activeStage ? Math.max(16, Math.round((b.n / maxB) * 100)) : 12}%`,
+                backgroundColor: b.idx <= activeStage ? (b.idx === activeStage ? '#4ade80' : b.c) : 'rgba(51,65,85,0.4)',
+                boxShadow: b.idx === activeStage ? '0 0 8px rgba(74,222,128,0.85)' : 'none',
+              }}
+            />
+          ))}
+        </div>
+      </div>
+      <div className="h-[2px] w-full overflow-hidden rounded-full bg-emerald-950/90">
+        <div
+          ref={barRef}
+          className="h-full w-full origin-left bg-gradient-to-r from-cyan-400 via-emerald-400 to-lime-300 will-change-transform"
+          style={{ transform: 'scaleX(0.42)' }}
+        />
+      </div>
+      <div className="flex items-center justify-between gap-1 border-t border-emerald-500/20 pt-1.5">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onTogglePlay}
+            className="flex items-center gap-1 rounded-xs border border-emerald-400/45 bg-emerald-500/18 px-2 py-0.5 text-[10.5px] text-emerald-100 cursor-pointer"
+          >
+            {isPlaying ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+            {isPlaying ? '暂停' : '播放'}
+          </button>
+          <button
+            type="button"
+            onClick={onReplay}
+            className="rounded-xs border border-slate-700 bg-slate-900/70 p-1 text-slate-300 hover:text-white cursor-pointer"
+            aria-label="重播"
+          >
+            <RotateCcw className="h-3 w-3" />
+          </button>
+          <button
+            type="button"
+            onClick={onStepNext}
+            className="rounded-xs border border-slate-700 bg-slate-900/70 p-1 text-slate-300 hover:text-white cursor-pointer"
+            aria-label="单步"
+          >
+            <SkipForward className="h-3 w-3" />
+          </button>
+        </div>
+        <div className="flex items-center gap-1">
+          {([1, 2, 4] as const).map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => onChangeSpeed(s)}
+              className={`rounded-xs border px-1.5 py-0.5 font-mono-tech text-[10px] cursor-pointer ${
+                speed === s ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200' : 'border-slate-800 text-slate-500 hover:text-white'
+              }`}
+            >
+              {s}×
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+
+============================================================
+FILE: src/components/PolarRadarMap.tsx (8279 bytes)
+============================================================
+import React, { useEffect, useRef } from 'react';
+import { seededRand, STAGES } from '../lib/qualityEngine';
+import type { WorkflowPlan } from '../types/quality';
+
+interface PolarRadarMapProps {
+  activeStage: number;
+  plan: WorkflowPlan | null;
+  hitsByStage: Array<Set<string>>;
+  onSelectStage: (stageIdx: number) => void;
+}
+
+export const PolarRadarMap: React.FC<PolarRadarMapProps> = ({
+  activeStage,
+  plan,
+  hitsByStage,
+  onSelectStage,
+}) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const nodesRef = useRef<Array<{ idx: number; x: number; y: number }>>([]);
+  const activeStageRef = useRef(activeStage);
+  const planRef = useRef(plan);
+  const hitsRef = useRef(hitsByStage);
+
+  useEffect(() => { activeStageRef.current = activeStage; }, [activeStage]);
+  useEffect(() => { planRef.current = plan; }, [plan]);
+  useEffect(() => { hitsRef.current = hitsByStage; }, [hitsByStage]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    const canvas = canvasRef.current;
+    if (!container || !canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const rng = seededRand(90210);
+    const ambient = Array.from({ length: 180 }, () => ({
+      a: rng() * Math.PI * 2,
+      r: 0.14 + Math.pow(rng(), 0.72) * 0.84,
+      c: rng() > 0.62 ? '#fb7185' : rng() > 0.35 ? '#facc15' : '#38bdf8',
+      s: 0.6 + rng() * 1.1,
+    }));
+
+    let width = 1;
+    let height = 1;
+    let raf = 0;
+    let sweep = 0;
+    let last = performance.now();
+
+    const resize = () => {
+      const rect = container.getBoundingClientRect();
+      width = Math.max(80, Math.floor(rect.width));
+      height = Math.max(80, Math.floor(rect.height));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const ro = new ResizeObserver(resize);
+    ro.observe(container);
+    resize();
+
+    const draw = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (!prefersReduced) sweep = (sweep + dt * 0.82) % (Math.PI * 2);
+
+      const cx = width * 0.5;
+      const cy = height * 0.5;
+      const R = Math.min(width, height) * 0.43;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, width, height);
+
+      // Concentric calibrated radar rings
+      [0.25, 0.5, 0.75, 1.0].forEach((f, idx) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, R * f, 0, Math.PI * 2);
+        ctx.strokeStyle = idx === 3 ? 'rgba(56, 189, 248, 0.28)' : 'rgba(56, 189, 248, 0.1)';
+        ctx.lineWidth = 0.8;
+        ctx.setLineDash(idx === 1 ? [2, 4] : []);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      // Axes
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(cx - R, cy);
+      ctx.lineTo(cx + R, cy);
+      ctx.moveTo(cx, cy - R);
+      ctx.lineTo(cx, cy + R);
+      ctx.stroke();
+
+      // Additive silky radar glow & sweep
+      ctx.globalCompositeOperation = 'lighter';
+      if (!prefersReduced) {
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+        g.addColorStop(0, 'rgba(244, 63, 94, 0.04)');
+        g.addColorStop(1, 'rgba(244, 63, 94, 0.22)');
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, R, sweep - 0.65, sweep);
+        ctx.closePath();
+        ctx.fillStyle = g;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(sweep) * R, cy + Math.sin(sweep) * R);
+        ctx.strokeStyle = 'rgba(251, 113, 133, 0.68)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
+
+      // Scattered background glowing vectors
+      for (let i = 0; i < ambient.length; i++) {
+        const p = ambient[i];
+        const x = cx + Math.cos(p.a) * R * p.r;
+        const y = cy + Math.sin(p.a) * R * p.r;
+        if (i % 5 === 0) {
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(x, y);
+          ctx.strokeStyle = p.c;
+          ctx.globalAlpha = 0.1;
+          ctx.lineWidth = 0.55;
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(x, y, p.s, 0, Math.PI * 2);
+        ctx.fillStyle = p.c;
+        ctx.globalAlpha = 0.36;
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      const curHits = hitsRef.current;
+      const curStage = activeStageRef.current;
+      const curPlan = planRef.current;
+      const maxHits = Math.max(4, ...curHits.map((s) => s.size));
+      const nodes: Array<{ idx: number; x: number; y: number }> = [];
+      STAGES.forEach((_, idx) => {
+        const a = (idx / STAGES.length) * Math.PI * 2 - Math.PI / 2;
+        const h = curHits[idx]?.size ?? 0;
+        const rNorm = 0.25 + Math.min(1, Math.sqrt(h / maxHits)) * 0.66;
+        nodes.push({ idx, x: cx + Math.cos(a) * R * rNorm, y: cy + Math.sin(a) * R * rNorm });
+      });
+
+      // Smooth closed spline polygon through stage vectors
+      ctx.beginPath();
+      nodes.forEach((n, idx) => {
+        const next = nodes[(idx + 1) % nodes.length];
+        const mx = (n.x + next.x) * 0.5;
+        const my = (n.y + next.y) * 0.5;
+        if (idx === 0) {
+          const prev = nodes[nodes.length - 1];
+          ctx.moveTo((prev.x + n.x) * 0.5, (prev.y + n.y) * 0.5);
+        }
+        ctx.quadraticCurveTo(n.x, n.y, mx, my);
+      });
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.12)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.68)';
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+
+      // Radiating luminous vectors
+      nodes.forEach((n) => {
+        const st = STAGES[n.idx];
+        const isCurrent = n.idx === curStage;
+        const isBlocked = curPlan?.stages?.[n.idx]?.status === 'blocked';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(n.x, n.y);
+        ctx.strokeStyle = isBlocked ? 'rgba(244,63,94,0.8)' : isCurrent ? st.color : 'rgba(56,189,248,0.28)';
+        ctx.lineWidth = isCurrent ? 1.5 : 0.75;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, isCurrent ? 4.4 : 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = isBlocked ? '#f43f5e' : st.color;
+        ctx.fill();
+      });
+
+      ctx.globalCompositeOperation = 'source-over';
+      nodes.forEach((n) => {
+        const a = (n.idx / STAGES.length) * Math.PI * 2 - Math.PI / 2;
+        const lx = cx + Math.cos(a) * (R + 10);
+        const ly = cy + Math.sin(a) * (R + 10);
+        ctx.font = '9px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = n.idx === curStage ? '#ffffff' : 'rgba(148,163,184,0.72)';
+        ctx.fillText(`0${n.idx + 1}`, lx, ly);
+      });
+
+      nodesRef.current = nodes;
+      raf = requestAnimationFrame(draw);
+    };
+
+    raf = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, []);
+
+  const handleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    for (const n of nodesRef.current) {
+      if (Math.hypot(mx - n.x, my - n.y) < 16) {
+        onSelectStage(n.idx);
+        return;
+      }
+    }
+  };
+
+  return (
+    <div className="hud-panel flex h-full flex-col overflow-hidden rounded-sm">
+      <div className="flex items-center justify-between border-b border-cyan-500/15 px-2.5 py-1.5">
+        <span className="font-mono-tech text-[10px] font-semibold tracking-wider text-rose-300/90">
+          闭环雷达覆盖图
+        </span>
+        <span className="font-mono-tech text-[9px] text-slate-400">9 阶段向量 · 点击跳转</span>
+      </div>
+      <div ref={containerRef} className="relative flex-1 min-h-[120px]">
+        <canvas
+          ref={canvasRef}
+          onClick={handleClick}
+          className="block h-full w-full cursor-pointer"
+          aria-label="九阶段闭环雷达覆盖图"
+        />
+      </div>
+    </div>
+  );
+};
+
+
+============================================================
+FILE: src/lib/expandedDataset.ts (10840 bytes)
+============================================================
+import { KINDS, seededRand, summarizeRecord, uidOf } from './qualityEngine';
+import type { QualityThreadData, RecordStar } from '../types/quality';
+
+export interface Star3DNode extends RecordStar {
+  x3: number;
+  y3: number;
+  z3: number;
+  shell: number; // 0..3 concentric layer
+  isCore: boolean;
+  stageAffinity: number; // 0..8
+}
+
+export interface ExtendedCategoryStat {
+  key: string;
+  label: string;
+  color: string;
+  total: number;
+}
+
+export const TARGET_TOTAL_STARS = 1508;
+
+export const EXTENDED_KINDS: ExtendedCategoryStat[] = [
+  ...KINDS.map((k) => ({ key: k.key, label: k.label, color: k.barColor, total: 0 })),
+  { key: 'spc_samples', label: 'SPC 过程采样', color: '#22d3ee', total: 0 },
+  { key: 'sensor_logs', label: '设备传感器日志', color: '#facc15', total: 0 },
+  { key: 'ndt_scans', label: '无损探伤记录', color: '#38bdf8', total: 0 },
+  { key: 'calibrations', label: '计量校准档案', color: '#a78bfa', total: 0 },
+];
+
+const SUPPLIER_CODES = ['SUP-A', 'SUP-B', 'SUP-C', 'SUP-D'];
+const METRIC_SAMPLES = [
+  { name: '滚压压力', unit: 'MPa', base: 89, spread: 14 },
+  { name: '圆角半径', unit: 'mm', base: 3.01, spread: 0.14 },
+  { name: '残余压应力', unit: 'MPa', base: -440, spread: 180 },
+  { name: '主轴颈硬度', unit: 'HRC', base: 56.5, spread: 3.2 },
+  { name: '磁粉指示长度', unit: 'mm', base: 0.4, spread: 0.9 },
+  { name: '夹杂物尺寸', unit: 'μm', base: 19, spread: 16 },
+  { name: '同轴度偏差', unit: 'mm', base: 0.018, spread: 0.012 },
+];
+
+const STAGE_BY_KIND: Record<string, number> = {
+  parts: 0,
+  engines: 0,
+  installations: 0,
+  suppliers: 0,
+  sites: 0,
+  designs: 0,
+  lots: 2,
+  failures: 0,
+  reports: 1,
+  measurements: 1,
+  evidence: 3,
+  causes: 3,
+  actions: 4,
+  revisions: 5,
+  risk_rows: 5,
+  control_rows: 5,
+  revision_links: 5,
+  verifications: 7,
+  spc_samples: 2,
+  sensor_logs: 3,
+  ndt_scans: 1,
+  calibrations: 6,
+};
+
+// Build Fibonacci sphere coordinates with lush radial layering matching the video's volumetric 3D sphere
+function fibSphereDir(i: number, n: number): [number, number, number] {
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+  const y = 1 - (i / Math.max(1, n - 1)) * 2;
+  const r = Math.sqrt(Math.max(0, 1 - y * y));
+  const theta = goldenAngle * i;
+  return [Math.cos(theta) * r, y, Math.sin(theta) * r];
+}
+
+export function buildStar3DUniverse(data: QualityThreadData): {
+  nodes: Star3DNode[];
+  edges: Array<{ a: number; b: number; stageIdx: number; isCoreEdge: boolean }>;
+  stageCentroids: Array<{ x: number; y: number; z: number }>;
+  categoryTotals: Record<string, number>;
+} {
+  const rng = seededRand(20261225);
+  const nodes: Star3DNode[] = [];
+  const categoryTotals: Record<string, number> = {};
+
+  // 1) All 624 REAL records from quality-thread/data.json
+  const coreRaw: Array<{ kind: string; index: number; raw: Record<string, unknown>; color: string; label: string }> = [];
+  for (const meta of KINDS) {
+    const arr = (data[meta.key] as Array<Record<string, unknown>> | undefined) || [];
+    categoryTotals[meta.key] = arr.length;
+    arr.forEach((raw, index) => {
+      coreRaw.push({ kind: meta.key, index, raw, color: meta.color, label: meta.label });
+    });
+  }
+
+  // 2) Generate richly-detailed supplementary records up to EXACTLY 1,508 total 3D stars
+  const needed = Math.max(0, TARGET_TOTAL_STARS - coreRaw.length);
+  const extSpecs = [
+    { key: 'spc_samples', label: 'SPC 过程采样', color: '#22d3ee', count: Math.round(needed * 0.34) },
+    { key: 'sensor_logs', label: '设备传感器日志', color: '#facc15', count: Math.round(needed * 0.30) },
+    { key: 'ndt_scans', label: '无损探伤记录', color: '#38bdf8', count: Math.round(needed * 0.22) },
+    { key: 'calibrations', label: '计量校准档案', color: '#a78bfa', count: 0 },
+  ];
+  const assigned = extSpecs.slice(0, 3).reduce((acc, s) => acc + s.count, 0);
+  extSpecs[3].count = Math.max(0, needed - assigned);
+
+  const allItems: Array<{
+    key: string;
+    kind: string;
+    index: number;
+    uid: string;
+    label: string;
+    summary: string;
+    color: string;
+    raw: Record<string, unknown>;
+    isCore: boolean;
+  }> = [];
+
+  coreRaw.forEach((c) => {
+    allItems.push({
+      key: `${c.kind}:${c.index}`,
+      kind: c.kind,
+      index: c.index,
+      uid: uidOf(c.raw) || `${c.kind}-${c.index + 1}`,
+      label: c.label,
+      summary: summarizeRecord(c.kind, c.raw),
+      color: c.color,
+      raw: c.raw,
+      isCore: true,
+    });
+  });
+
+  extSpecs.forEach((spec) => {
+    categoryTotals[spec.key] = spec.count;
+    for (let i = 0; i < spec.count; i++) {
+      const sup = SUPPLIER_CODES[i % SUPPLIER_CODES.length];
+      const metric = METRIC_SAMPLES[(i * 3 + spec.key.length) % METRIC_SAMPLES.length];
+      const val = Number((metric.base + (rng() - 0.5) * metric.spread).toFixed(2));
+      const pad = String(i + 1).padStart(3, '0');
+      const prefix =
+        spec.key === 'spc_samples'
+          ? 'SPC'
+          : spec.key === 'sensor_logs'
+          ? 'SEN'
+          : spec.key === 'ndt_scans'
+          ? 'NDT'
+          : 'CAL';
+      const uid = `${prefix}-${sup}-${pad}`;
+      const lotIdx = (i % 20) + 1;
+      const lotUid = `LOT-${sup}-${String(Math.ceil(lotIdx / 5)).padStart(2, '0')}`;
+      const summary =
+        spec.key === 'spc_samples'
+          ? `${metric.name} ${val} ${metric.unit} · 批次 ${lotUid}`
+          : spec.key === 'sensor_logs'
+          ? `${sup} 滚压通道采集 ${val} ${metric.unit} · 漂移监测`
+          : spec.key === 'ndt_scans'
+          ? `超声/磁粉扫查 · ${metric.name} ${val} ${metric.unit}`
+          : `传感器互校台账 · 有效期 2026-12-31`;
+
+      allItems.push({
+        key: `${spec.key}:${i}`,
+        kind: spec.key,
+        index: i,
+        uid,
+        label: spec.label,
+        summary,
+        color: spec.color,
+        raw: {
+          uid,
+          supplier_uid: sup,
+          lot_uid: lotUid,
+          metric: metric.name,
+          value: val,
+          unit: metric.unit,
+          channel: `CH-${(i % 8) + 1}`,
+          status: Math.abs(rng()) > 0.14 ? '正常采集' : '波动预警',
+        },
+        isCore: false,
+      });
+    }
+  });
+
+  // 3) Arrange ALL 1,508 records into a breathtaking 3D Fibonacci Starburst Sphere
+  //    Group by stageAffinity angle bands so left-to-galaxy tether lines hit crisp luminous 3D clusters!
+  const total = allItems.length;
+  allItems.forEach((item, i) => {
+    const stageAffinity = STAGE_BY_KIND[item.kind] ?? (i % 9);
+    const [fx, fy, fz] = fibSphereDir(i, total);
+
+    // Subtle organic angular grouping so related entity clusters shine together on one hemisphere
+    const biasAngle = (stageAffinity / 9) * Math.PI * 2 - Math.PI / 2;
+    const bx = Math.cos(biasAngle);
+    const bz = Math.sin(biasAngle);
+    const blend = item.isCore ? 0.34 : 0.14;
+    let dx = fx * (1 - blend) + bx * blend;
+    let dy = fy * (1 - blend * 0.65) + (stageAffinity - 4) * 0.04;
+    let dz = fz * (1 - blend) + bz * blend;
+    const len = Math.hypot(dx, dy, dz) || 1;
+    dx /= len;
+    dy /= len;
+    dz /= len;
+
+    // 4 volumetric concentric starburst shells (inner bright core → outer airy tips)
+    const shell = item.kind === 'failures' || item.kind === 'causes' ? 0 : i % 4;
+    const baseR =
+      item.kind === 'failures'
+        ? 4.6 + rng() * 1.4
+        : item.kind === 'causes' || item.kind === 'suppliers'
+        ? 6.2 + rng() * 2.0
+        : item.isCore
+        ? 7.8 + shell * 2.1 + rng() * 1.8
+        : 6.5 + rng() * 10.6;
+
+    nodes.push({
+      ...item,
+      angle: Math.atan2(dz, dx),
+      radiusNorm: Math.min(1, baseR / 17.5),
+      size: item.kind === 'failures' ? 3.8 : item.isCore ? 2.15 + rng() * 1.15 : 1.05 + rng() * 0.9,
+      depth: (dz + 1) * 0.5,
+      x3: dx * baseR,
+      y3: dy * baseR,
+      z3: dz * baseR,
+      shell,
+      stageAffinity,
+    });
+  });
+
+  // Compute 3D centroids for each of the 9 stages (for silky tether lines!)
+  const stageCentroids = Array.from({ length: 9 }, (_, sIdx) => {
+    const members = nodes.filter((n) => n.isCore && n.stageAffinity === sIdx);
+    if (members.length === 0) {
+      const a = (sIdx / 9) * Math.PI * 2 - Math.PI / 2;
+      return { x: Math.cos(a) * 11.5, y: (sIdx - 4) * 1.2, z: Math.sin(a) * 11.5 };
+    }
+    let sx = 0, sy = 0, sz = 0;
+    members.forEach((m) => {
+      sx += m.x3;
+      sy += m.y3;
+      sz += m.z3;
+    });
+    const inv = 1 / members.length;
+    // Push centroid slightly outward so tether anchor lands cleanly on outer illuminated rim
+    const cx = sx * inv;
+    const cy = sy * inv;
+    const cz = sz * inv;
+    const d = Math.hypot(cx, cy, cz) || 1;
+    const targetR = 11.8;
+    return { x: (cx / d) * targetR, y: (cy / d) * targetR, z: (cz / d) * targetR };
+  });
+
+  // 4) Real entity-to-entity 3D edges
+  const uidToIdx = new Map<string, number>();
+  nodes.forEach((n, idx) => {
+    if (n.uid) uidToIdx.set(n.uid, idx);
+  });
+
+  const edges: Array<{ a: number; b: number; stageIdx: number; isCoreEdge: boolean }> = [];
+  const push = (u1: unknown, u2: unknown, stageIdx: number, isCoreEdge = true) => {
+    if (!u1 || !u2) return;
+    const a = uidToIdx.get(String(u1));
+    const b = uidToIdx.get(String(u2));
+    if (a !== undefined && b !== undefined && a !== b) {
+      edges.push({ a, b, stageIdx, isCoreEdge });
+    }
+  };
+
+  data.failures.forEach((f) => {
+    push(f.failure_uid, f.part_uid, 0);
+    push(f.failure_uid, f.engine_uid, 0);
+    push(f.failure_uid, f.supplier_uid, 0);
+    push(f.failure_uid, f.supplier_lot_uid, 2);
+    push(f.failure_uid, f.design_uid, 0);
+  });
+  data.parts.forEach((p, idx) => {
+    if (idx % 2 === 0) push(p.part_uid, p.supplier_lot_uid, 2);
+  });
+  data.installations.forEach((inst, idx) => {
+    if (idx % 2 === 0) push(inst.part_uid, inst.engine_uid, 0);
+  });
+  data.reports.forEach((r) => {
+    push(r.failure_uid, r.report_uid, 1);
+    push(r.report_uid, r.part_uid, 1);
+  });
+  data.measurements.forEach((m, idx) => {
+    if (idx % 3 === 0) push(m.report_uid, m.measurement_uid, 1);
+  });
+  data.evidence.forEach((ev) => {
+    push(ev.failure_uid, ev.evidence_uid, 3);
+    push(ev.report_uid, ev.evidence_uid, 1);
+    push(ev.root_cause_uid, ev.evidence_uid, 3);
+  });
+  data.causes.forEach((c) => push(c.failure_uid, c.root_cause_uid, 3));
+  data.actions.forEach((a) => {
+    push(a.failure_uid, a.action_uid, 4);
+    push(a.root_cause_uid, a.action_uid, 4);
+  });
+  data.revision_links.forEach((l) => {
+    push(l.failure_uid, l.link_uid, 5);
+    push(l.link_uid, l.before_uid, 5);
+    push(l.link_uid, l.after_uid, 5);
+  });
+  data.verifications.forEach((v) => {
+    push(v.action_uid, v.verification_uid, 7);
+    push(v.report_uid, v.verification_uid, 7);
+  });
+
+  // Add subtle cross-shell structural rays for supplementary nodes linked to their suppliers
+  nodes.forEach((n, idx) => {
+    if (!n.isCore && idx % 5 === 0) {
+      const supUid = n.raw.supplier_uid;
+      if (supUid) push(n.uid, supUid, n.stageAffinity, false);
+    }
+  });
+
+  return { nodes, edges, stageCentroids, categoryTotals };
+}
+
+
+============================================================
+FILE: src/lib/qualityEngine.ts (15835 bytes)
+============================================================
+import type {
+  KindMeta,
+  QualityFailure,
+  QualityThreadData,
+  RecordStar,
+  StageMeta,
+  WorkflowPlan,
+} from '../types/quality';
+
+export const STAGES: StageMeta[] = [
+  { id: 'identity', label: '识别故障与实物', shortLabel: '实物身份', color: '#34d399', angle: -2.4 },
+  { id: 'evidence', label: '串联来源与证据', shortLabel: '全链路取证', color: '#38bdf8', angle: -1.75 },
+  { id: 'containment', label: '范围追溯与遏制', shortLabel: '范围与遏制', color: '#facc15', angle: -1.05 },
+  { id: 'cause', label: '发生原因与流出原因', shortLabel: '根因验证', color: '#fb7185', angle: -0.35 },
+  { id: 'action', label: '永久纠正措施', shortLabel: '永久措施', color: '#22d3ee', angle: 0.32 },
+  { id: 'documents', label: '受控文件修订', shortLabel: '文件修订', color: '#a78bfa', angle: 0.98 },
+  { id: 'execution', label: '变更执行回执', shortLabel: '变更执行', color: '#2dd4bf', angle: 1.65 },
+  { id: 'verification', label: '独立效果验证', shortLabel: '效果验证', color: '#60a5fa', angle: 2.3 },
+  { id: 'closure', label: '闭环归档认定', shortLabel: '闭环归档', color: '#4ade80', angle: 2.85 },
+];
+
+export const KINDS: KindMeta[] = [
+  { key: 'parts', label: '曲轴实物', color: '#38bdf8', barColor: '#38bdf8', sectorAngle: 2.8, radiusBias: 0.52 },
+  { key: 'engines', label: '发动机', color: '#60a5fa', barColor: '#60a5fa', sectorAngle: 2.45, radiusBias: 0.62 },
+  { key: 'installations', label: '装机履历', color: '#818cf8', barColor: '#818cf8', sectorAngle: 2.1, radiusBias: 0.68 },
+  { key: 'lots', label: '供货批次', color: '#facc15', barColor: '#facc15', sectorAngle: 0.45, radiusBias: 0.46 },
+  { key: 'suppliers', label: '供方', color: '#fbbf24', barColor: '#fbbf24', sectorAngle: 0.12, radiusBias: 0.35 },
+  { key: 'sites', label: '工厂', color: '#fb923c', barColor: '#fb923c', sectorAngle: -0.18, radiusBias: 0.42 },
+  { key: 'designs', label: '设计版本', color: '#a78bfa', barColor: '#a78bfa', sectorAngle: -2.0, radiusBias: 0.44 },
+  { key: 'reports', label: '实验报告', color: '#22d3ee', barColor: '#22d3ee', sectorAngle: -1.4, radiusBias: 0.58 },
+  { key: 'measurements', label: '测量记录', color: '#06b6d4', barColor: '#06b6d4', sectorAngle: -1.0, radiusBias: 0.78 },
+  { key: 'failures', label: '故障案例', color: '#f43f5e', barColor: '#f43f5e', sectorAngle: -0.52, radiusBias: 0.32 },
+  { key: 'causes', label: '根因', color: '#fb7185', barColor: '#fb7185', sectorAngle: -0.35, radiusBias: 0.56 },
+  { key: 'evidence', label: '证据声明', color: '#ff8f78', barColor: '#ff8f78', sectorAngle: -0.68, radiusBias: 0.66 },
+  { key: 'actions', label: '永久措施', color: '#2dd4bf', barColor: '#2dd4bf', sectorAngle: 0.85, radiusBias: 0.55 },
+  { key: 'revisions', label: '受控文件版本', color: '#c084fc', barColor: '#c084fc', sectorAngle: 1.25, radiusBias: 0.5 },
+  { key: 'risk_rows', label: 'FMEA 风险行', color: '#a855f7', barColor: '#a855f7', sectorAngle: 1.58, radiusBias: 0.74 },
+  { key: 'control_rows', label: '控制计划行', color: '#8b5cf6', barColor: '#8b5cf6', sectorAngle: 1.86, radiusBias: 0.82 },
+  { key: 'revision_links', label: '变更映射', color: '#e879f9', barColor: '#e879f9', sectorAngle: 1.05, radiusBias: 0.62 },
+  { key: 'verifications', label: '独立验证', color: '#4ade80', barColor: '#4ade80', sectorAngle: 0.65, radiusBias: 0.72 },
+];
+
+export const KIND_MAP = Object.fromEntries(KINDS.map((k) => [k.key, k])) as Record<string, KindMeta>;
+
+export function seededRand(seed: number) {
+  let s = seed >>> 0 || 1;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+export function uidOf(record: Record<string, unknown>): string {
+  for (const k of Object.keys(record)) {
+    if (k.endsWith('_uid') && record[k]) return String(record[k]);
+  }
+  return '';
+}
+
+export function summarizeRecord(kind: string, r: Record<string, unknown>): string {
+  switch (kind) {
+    case 'parts':
+      return `${r.part_serial || r.part_uid} · 批次 ${r.supplier_lot_uid || '缺省'}`;
+    case 'engines':
+      return `${r.engine_serial || r.engine_uid} · 机型 ${r.product_model || '-'}`;
+    case 'installations':
+      return `装机 ${r.part_uid || '-'} → ${r.engine_uid || '-'}`;
+    case 'lots':
+      return `批号 ${r.supplier_lot_no || r.supplier_lot_uid} · 炉号 ${r.heat_no || '-'}`;
+    case 'suppliers':
+      return `${r.name || r.supplier_uid} · ${r.status || ''}`;
+    case 'sites':
+      return `${r.name || r.site_uid} · ${r.process_scope || ''}`;
+    case 'designs':
+      return `版本 ${r.revision || r.design_uid} · 圆角 ${r.fillet_radius_mm ?? '-'}mm`;
+    case 'reports':
+      return `${r.title || r.report_uid} · ${r.date || ''}`;
+    case 'measurements':
+      return `${r.metric || '-'} ${r.value ?? '-'}${r.unit || ''} (${r.judgement || '-'})`;
+    case 'failures':
+      return `${r.name || r.failure_uid} · ${r.status || ''}`;
+    case 'causes':
+      return `${r.classification || ''} · ${String(r.description || '').slice(0, 46)}`;
+    case 'evidence':
+      return `${r.verdict || ''} · ${String(r.claim || '').slice(0, 46)}`;
+    case 'actions':
+      return `${r.name || r.action_uid} · ${r.status || ''}`;
+    case 'revisions':
+      return `${r.scope || ''} ${r.version || r.revision_uid}`;
+    case 'risk_rows':
+      return `${r.scope || ''} · ${r.characteristic || ''} (RPN ${r.rpn ?? '-'})`;
+    case 'control_rows':
+      return `${r.operation || ''} · ${r.characteristic || ''}`;
+    case 'revision_links':
+      return `${r.before_uid || ''} → ${r.after_uid || ''}`;
+    case 'verifications':
+      return `${r.result || ''} · 样本 ${r.sample_size ?? '-'}`;
+    default:
+      return uidOf(r);
+  }
+}
+
+export function buildRecordStars(data: QualityThreadData): RecordStar[] {
+  const rng = seededRand(20260415);
+  const stars: RecordStar[] = [];
+
+  for (const meta of KINDS) {
+    const arr = (data[meta.key] as Array<Record<string, unknown>> | undefined) || [];
+    const total = arr.length;
+    arr.forEach((raw, idx) => {
+      // Spread densely across a full 360-degree radiant starburst with gentle family clustering
+      const clusterSpread = meta.key === 'measurements' || meta.key === 'parts' ? 0.62 : 0.42;
+      const t = total > 1 ? idx / (total - 1) - 0.5 : 0;
+      const jitterA = (rng() - 0.5) * 0.24;
+      const angle = meta.sectorAngle + t * clusterSpread * 2 + jitterA;
+
+      // Golden-spiral radial spacing so rays look organic & full
+      const rWave = Math.sqrt((idx + 0.5) / Math.max(1, total));
+      const radiusNorm = Math.min(
+        0.96,
+        Math.max(0.14, 0.16 + rWave * 0.56 + (meta.radiusBias - 0.5) * 0.3 + (rng() - 0.5) * 0.14)
+      );
+
+      stars.push({
+        key: `${meta.key}:${idx}`,
+        kind: meta.key,
+        index: idx,
+        uid: uidOf(raw) || `${meta.key}-${idx + 1}`,
+        label: meta.label,
+        summary: summarizeRecord(meta.key, raw),
+        color: meta.color,
+        angle,
+        radiusNorm,
+        size: meta.key === 'failures' || meta.key === 'causes' ? 2.6 : 1.15 + rng() * 1.15,
+        depth: 0.4 + rng() * 0.8,
+        raw,
+      });
+    });
+  }
+  return stars;
+}
+
+export function hitsForPlan(data: QualityThreadData | null, plan: WorkflowPlan | null): Array<Set<string>> {
+  const sets = STAGES.map(() => new Set<string>());
+  if (!data || !plan?.failure) return sets;
+
+  const f = plan.failure;
+  const fid = f.failure_uid;
+  const add = (i: number, kind: string, pred: (r: Record<string, unknown>) => boolean) => {
+    const arr = (data[kind] as Array<Record<string, unknown>> | undefined) || [];
+    arr.forEach((r, n) => {
+      if (pred(r)) sets[i].add(`${kind}:${n}`);
+    });
+  };
+  const blocked = (i: number) => plan.stages?.[i]?.status === 'blocked';
+
+  const identity = new Set(
+    [f.part_uid, f.engine_uid, f.supplier_uid, f.site_uid, f.supplier_lot_uid, f.design_uid, fid].filter(Boolean) as string[]
+  );
+  for (const kind of ['parts', 'engines', 'suppliers', 'sites', 'lots', 'designs', 'failures']) {
+    add(0, kind, (r) => identity.has(uidOf(r)));
+  }
+  add(0, 'installations', (r) => Boolean(f.part_uid) && r.part_uid === f.part_uid);
+
+  const reportIds = new Set(
+    (data.reports || []).filter((r) => r.failure_uid === fid).map((r) => r.report_uid)
+  );
+  add(1, 'reports', (r) => reportIds.has(String(r.report_uid)));
+  add(1, 'measurements', (r) => reportIds.has(String(r.report_uid)));
+  add(1, 'evidence', (r) => r.failure_uid === fid);
+
+  if (f.supplier_lot_uid) {
+    const lotParts = new Set(
+      (data.parts || [])
+        .filter((p) => p.supplier_lot_uid === f.supplier_lot_uid)
+        .map((p) => String(p.part_uid))
+    );
+    add(2, 'parts', (r) => lotParts.has(String(r.part_uid)));
+    add(2, 'installations', (r) => lotParts.has(String(r.part_uid)));
+    add(2, 'lots', (r) => r.supplier_lot_uid === f.supplier_lot_uid);
+  }
+
+  if (!blocked(3)) {
+    add(3, 'causes', (r) => r.failure_uid === fid && Boolean(r.verified));
+    add(3, 'evidence', (r) => r.failure_uid === fid);
+  }
+
+  const actions = new Set(
+    (data.actions || [])
+      .filter((a) => a.failure_uid === fid)
+      .map((a) => String(a.action_uid))
+  );
+  if (!blocked(4)) add(4, 'actions', (r) => actions.has(String(r.action_uid)));
+
+  const links = (data.revision_links || []).filter((l) => l.failure_uid === fid);
+  const before = new Set(links.map((l) => String(l.before_uid)));
+  const after = new Set(links.map((l) => String(l.after_uid)));
+  if (!blocked(5)) {
+    add(5, 'revision_links', (r) => r.failure_uid === fid);
+    add(5, 'revisions', (r) => before.has(String(r.revision_uid)) || after.has(String(r.revision_uid)));
+    add(5, 'risk_rows', (r) => after.has(String(r.revision_uid)));
+    add(5, 'control_rows', (r) => after.has(String(r.revision_uid)));
+  }
+  if (!blocked(6) && plan.receipt) {
+    add(6, 'revisions', (r) => after.has(String(r.revision_uid)));
+  }
+  if (!blocked(7)) {
+    add(7, 'verifications', (r) => actions.has(String(r.action_uid)));
+  }
+  if (!blocked(8) && plan.receipt) {
+    sets.slice(0, 8).forEach((s) => s.forEach((k) => sets[8].add(k)));
+  }
+  return sets;
+}
+
+export function cumulativeHits(hitsByStage: Array<Set<string>>, upToStage: number): Set<string> {
+  const out = new Set<string>();
+  const cap = Math.min(upToStage, hitsByStage.length - 1);
+  for (let i = 0; i <= cap; i++) {
+    hitsByStage[i].forEach((k) => out.add(k));
+  }
+  return out;
+}
+
+export function searchCases(
+  query: string,
+  data: QualityThreadData,
+  workflows: Record<string, WorkflowPlan>
+): { exact?: string; candidates: QualityFailure[] } {
+  const raw = query.trim();
+  if (!raw) return { candidates: [] };
+  const upper = raw.toUpperCase();
+
+  // Direct QC ID match
+  const idMatch = upper.match(/QC-\d{3}/);
+  if (idMatch && workflows[idMatch[0]]) {
+    return { exact: idMatch[0], candidates: [] };
+  }
+
+  // Exact part_uid / engine_uid / lot match
+  const byExactEntity = data.failures.filter(
+    (f) =>
+      f.failure_uid.toUpperCase() === upper ||
+      (f.part_uid && f.part_uid.toUpperCase() === upper) ||
+      (f.engine_uid && f.engine_uid.toUpperCase() === upper) ||
+      (f.supplier_lot_uid && f.supplier_lot_uid.toUpperCase() === upper)
+  );
+  if (byExactEntity.length === 1) return { exact: byExactEntity[0].failure_uid, candidates: [] };
+  if (byExactEntity.length > 1) return { candidates: byExactEntity };
+
+  // Multi-token fuzzy search (e.g. "曲轴 鲁东精工")
+  const tokens = raw.split(/\s+/).filter(Boolean).map((t) => t.toLowerCase());
+  const supMap = Object.fromEntries(data.suppliers.map((s) => [s.supplier_uid, s.name]));
+  const matched = data.failures.filter((f) => {
+    const supName = f.supplier_uid ? supMap[f.supplier_uid] || '' : '身份缺口';
+    const hay = `${f.failure_uid} ${f.name} ${f.failure_mode} ${f.classification} ${f.status} ${f.hypothesis} ${supName} ${f.part_uid || ''} ${f.engine_uid || ''}`.toLowerCase();
+    return tokens.every((tk) => hay.includes(tk));
+  });
+
+  if (matched.length === 1) return { exact: matched[0].failure_uid, candidates: [] };
+  if (matched.length > 1) return { candidates: matched };
+  // If user enters a partial keyword with no strict AND match, fall back to OR match
+  const fallback = data.failures.filter((f) => {
+    const supName = f.supplier_uid ? supMap[f.supplier_uid] || '' : '';
+    const hay = `${f.failure_uid} ${f.name} ${supName} ${f.failure_mode}`.toLowerCase();
+    return tokens.some((tk) => hay.includes(tk));
+  });
+  return { candidates: fallback };
+}
+
+export function getClassificationMeta(cls: string): { label: string; color: string } {
+  switch (cls) {
+    case 'design':
+      return { label: '设计根因', color: '#a78bfa' };
+    case 'process':
+      return { label: '工艺根因', color: '#fb923c' };
+    case 'material':
+      return { label: '材料根因', color: '#facc15' };
+    case 'identity_gap':
+      return { label: '身份缺口', color: '#f43f5e' };
+    case 'pending_test':
+      return { label: '验证中', color: '#38bdf8' };
+    case 'suspected_design':
+      return { label: '疑似设计', color: '#c084fc' };
+    default:
+      return { label: '待确认', color: '#94a3b8' };
+  }
+}
+
+export function getReportKindLabel(kind: string): string {
+  switch (kind) {
+    case 'fatigue':
+      return '研发疲劳';
+    case 'endurance':
+      return '发动机耐久';
+    case 'teardown':
+      return '耐久拆检';
+    case 'supplier':
+      return '供方分析';
+    case 'validation':
+      return '独立验证';
+    default:
+      return kind;
+  }
+}
+
+export function buildSqlForIntent(intent: string, caseId?: string): string {
+  const filter = caseId ? `WHERE f.failure_uid = '${caseId}'` : `WHERE 1=1`;
+  switch (intent) {
+    case 'suppliers':
+      return `SELECT s.supplier_uid, s.name, st.site_uid, COUNT(f.failure_uid) AS cases\nFROM suppliers s\nLEFT JOIN sites st ON st.supplier_uid = s.supplier_uid\nLEFT JOIN failures f ON f.supplier_uid = s.supplier_uid\nGROUP BY s.supplier_uid, st.site_uid\nORDER BY cases DESC;`;
+    case 'chain':
+      return `SELECT f.failure_uid, p.part_serial, l.heat_no, e.engine_serial, d.revision\nFROM failures f\nLEFT JOIN parts p ON p.part_uid = f.part_uid\nLEFT JOIN lots l ON l.supplier_lot_uid = f.supplier_lot_uid\nLEFT JOIN engines e ON e.engine_uid = f.engine_uid\nLEFT JOIN designs d ON d.design_uid = f.design_uid\n${filter};`;
+    case 'control':
+      return `SELECT c.revision_uid, c.operation, c.characteristic, c.specification, c.control_method\nFROM control_rows c\nJOIN revision_links rl ON rl.after_uid = c.revision_uid\nJOIN failures f ON f.failure_uid = rl.failure_uid\n${filter};`;
+    case 'pfmea':
+      return `SELECT r.revision_uid, r.characteristic, r.severity, r.occurrence, r.detection, r.rpn\nFROM risk_rows r\nWHERE r.scope = 'PFMEA'\nORDER BY r.rpn DESC LIMIT 20;`;
+    case 'dfmea':
+      return `SELECT r.revision_uid, r.characteristic, r.failure_mode, r.severity, r.occurrence, r.detection, r.rpn\nFROM risk_rows r\nWHERE r.scope = 'DFMEA'\nORDER BY r.rpn DESC LIMIT 20;`;
+    case 'reports':
+      return `SELECT rp.report_uid, rp.failure_uid, rp.kind, rp.version, rp.owner, rp.status\nFROM reports rp\n${caseId ? `WHERE rp.failure_uid = '${caseId}'` : ''}\nORDER BY rp.date DESC;`;
+    default:
+      return `SELECT f.failure_uid, f.name, f.classification, f.status, f.owner\nFROM failures f\nWHERE f.status NOT LIKE '%已验证%';`;
+  }
+}
+
+export function parseCsv(text: string): Array<Record<string, string>> {
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length < 2) return [];
+  const headers = lines[0].split(',').map((h) => h.trim());
+  return lines.slice(1).map((line) => {
+    const vals = line.split(',');
+    const row: Record<string, string> = {};
+    headers.forEach((h, i) => {
+      row[h] = (vals[i] ?? '').trim();
+    });
+    return row;
+  });
+}
+
+export function downloadFile(filename: string, content: string, mime = 'application/json;charset=utf-8') {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+
+============================================================
+FILE: src/lib/soundEngine.ts (6578 bytes)
+============================================================
+/**
+ * Studio-Grade Celesta / Soft Rhodes UI Sound Engine
+ * - Procedural silky stereo convolution reverb (zero external .wav files!)
+ * - Subtle stereo panning gliding softly across stages 01 → 09
+ * - Warm electric-piano harmonic decay (no drone hum, no harsh blips)
+ * - Dreamy Cmaj9 / Fmaj9 arpeggio when the climax funnel card flashes
+ */
+
+const CELESTA_NOTES = [
+  523.25, // 01 C5
+  587.33, // 02 D5
+  659.25, // 03 E5
+  783.99, // 04 G5
+  880.00, // 05 A5
+  987.77, // 06 B5
+  1046.50, // 07 C6
+  1174.66, // 08 D6
+  1318.51, // 09 E6
+];
+
+function createSilkyReverb(ctx: AudioContext, seconds = 1.65): ConvolverNode {
+  const rate = ctx.sampleRate;
+  const length = Math.floor(rate * seconds);
+  const impulse = ctx.createBuffer(2, length, rate);
+  for (let ch = 0; ch < 2; ch++) {
+    const data = impulse.getChannelData(ch);
+    let lp = 0;
+    for (let i = 0; i < length; i++) {
+      const env = Math.pow(1 - i / length, 2.8);
+      // Soft filtered white noise -> lush airy hall tail
+      const white = Math.random() * 2 - 1;
+      lp = lp * 0.72 + white * 0.28;
+      data[i] = lp * env * 0.65;
+    }
+  }
+  const conv = ctx.createConvolver();
+  conv.buffer = impulse;
+  return conv;
+}
+
+class TelemetrySoundEngine {
+  private ctx: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
+  private dryGain: GainNode | null = null;
+  private wetGain: GainNode | null = null;
+  private enabled = true;
+  private lastTickAt = 0;
+
+  private ensureGraph(): AudioContext | null {
+    if (typeof window === 'undefined') return null;
+    if (!this.ctx) {
+      const AC =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AC) return null;
+      const ctx = new AC();
+      const master = ctx.createGain();
+      master.gain.value = this.enabled ? 0.8 : 0.0001;
+      master.connect(ctx.destination);
+
+      const dry = ctx.createGain();
+      dry.gain.value = 0.72;
+      dry.connect(master);
+
+      const wet = ctx.createGain();
+      wet.gain.value = 0.42;
+      const reverb = createSilkyReverb(ctx, 1.55);
+      wet.connect(reverb);
+      reverb.connect(master);
+
+      this.ctx = ctx;
+      this.masterGain = master;
+      this.dryGain = dry;
+      this.wetGain = wet;
+    }
+    return this.ctx;
+  }
+
+  private playBell(
+    freq: number,
+    delaySec: number,
+    durSec: number,
+    volume: number,
+    pan = 0
+  ) {
+    if (!this.enabled || !this.ctx || !this.dryGain || !this.wetGain || this.ctx.state !== 'running') {
+      return;
+    }
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + delaySec;
+
+    // Gentle stereo placement (falls back cleanly if StereoPanner unsupported)
+    const out: AudioNode = ctx.createStereoPanner
+      ? (() => {
+          const p = ctx.createStereoPanner();
+          p.pan.setValueAtTime(Math.max(-0.7, Math.min(0.7, pan)), t0);
+          p.connect(this.dryGain!);
+          p.connect(this.wetGain!);
+          return p;
+        })()
+      : this.dryGain;
+
+    // 1) Warm sine fundamental body
+    const body = ctx.createOscillator();
+    const bodyGain = ctx.createGain();
+    body.type = 'sine';
+    body.frequency.setValueAtTime(freq, t0);
+    bodyGain.gain.setValueAtTime(0.0001, t0);
+    bodyGain.gain.linearRampToValueAtTime(volume, t0 + 0.012);
+    bodyGain.gain.exponentialRampToValueAtTime(0.0001, t0 + durSec);
+    body.connect(bodyGain);
+    bodyGain.connect(out);
+
+    // 2) Delicate sparkling celesta 2nd harmonic (decays faster for natural bell warmth!)
+    const bell = ctx.createOscillator();
+    const bellGain = ctx.createGain();
+    bell.type = 'sine';
+    bell.frequency.setValueAtTime(freq * 2, t0);
+    bellGain.gain.setValueAtTime(0.0001, t0);
+    bellGain.gain.linearRampToValueAtTime(volume * 0.28, t0 + 0.008);
+    bellGain.gain.exponentialRampToValueAtTime(0.0001, t0 + durSec * 0.42);
+    bell.connect(bellGain);
+    bellGain.connect(out);
+
+    // 3) Subtle glassy shimmer 3rd harmonic whisper
+    const glint = ctx.createOscillator();
+    const glintGain = ctx.createGain();
+    glint.type = 'sine';
+    glint.frequency.setValueAtTime(freq * 3, t0);
+    glintGain.gain.setValueAtTime(0.0001, t0);
+    glintGain.gain.linearRampToValueAtTime(volume * 0.08, t0 + 0.006);
+    glintGain.gain.exponentialRampToValueAtTime(0.0001, t0 + durSec * 0.2);
+    glint.connect(glintGain);
+    glintGain.connect(out);
+
+    body.start(t0);
+    bell.start(t0);
+    glint.start(t0);
+    body.stop(t0 + durSec + 0.04);
+    bell.stop(t0 + durSec + 0.04);
+    glint.stop(t0 + durSec + 0.04);
+  }
+
+  setEnabled(on: boolean) {
+    this.enabled = on;
+    if (on) this.unlock();
+    if (this.ctx && this.masterGain) {
+      const now = this.ctx.currentTime;
+      this.masterGain.gain.cancelScheduledValues(now);
+      this.masterGain.gain.setTargetAtTime(on ? 0.8 : 0.0001, now, 0.05);
+    }
+  }
+
+  setPlaying(_isPlaying: boolean) {
+    // Pure silence between chimes — clean, airy, and restful
+  }
+
+  isEnabled() {
+    return this.enabled;
+  }
+
+  unlock() {
+    const ctx = this.ensureGraph();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+  }
+
+  /** Silky celesta note gliding subtly left-to-right across stages 01–09 */
+  playStageTick(stageIdx: number, isBlocked = false) {
+    if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+    if (now - this.lastTickAt < 0.09) return;
+    this.lastTickAt = now;
+
+    const pan = ((stageIdx / 8) * 1.1) - 0.55;
+    if (isBlocked) {
+      // Soft velvety low minor third warning chime
+      this.playBell(329.63, 0, 0.45, 0.06, pan);
+      this.playBell(261.63, 0.14, 0.58, 0.055, pan);
+      return;
+    }
+
+    const hz = CELESTA_NOTES[stageIdx % CELESTA_NOTES.length] || 659.25;
+    this.playBell(hz, 0, 0.82, 0.058, pan);
+  }
+
+  /** Crisp tiny crystal dew-drop tap */
+  playClick() {
+    this.playBell(1318.51, 0, 0.14, 0.032, 0);
+  }
+
+  /** Friendly gentle rising fifth chime when tracing a fault */
+  playSearchLaunch() {
+    this.playBell(523.25, 0, 0.52, 0.052, -0.2);
+    this.playBell(783.99, 0.08, 0.72, 0.052, 0.2);
+  }
+
+  /** Dreamy shimmering Cmaj9 harp arpeggio on the climax funnel card */
+  playFunnelClimax() {
+    const notes: Array<[number, number]> = [
+      [523.25, -0.35],
+      [659.25, -0.18],
+      [783.99, 0.0],
+      [987.77, 0.18],
+      [1174.66, 0.35],
+    ];
+    notes.forEach(([hz, pan], i) => {
+      this.playBell(hz, i * 0.06, 1.25, 0.042, pan);
+    });
+  }
+}
+
+export const soundEngine = new TelemetrySoundEngine();
+
+
+============================================================
+FILE: src/types/quality.ts (6114 bytes)
+============================================================
+export type ViewTab = 'cockpit' | 'reports' | 'fmea' | 'query' | 'ontology';
+
+export interface StageMeta {
+  id: string;
+  label: string;
+  shortLabel: string;
+  color: string;
+  angle: number; // radial angle on starburst / radar
+}
+
+export interface KindMeta {
+  key: string;
+  label: string;
+  color: string;
+  barColor: string;
+  sectorAngle: number; // radians 0..2PI
+  radiusBias: number;
+}
+
+export interface QualityFailure {
+  failure_uid: string;
+  name: string;
+  part_uid: string | null;
+  engine_uid: string | null;
+  supplier_uid: string | null;
+  site_uid: string | null;
+  supplier_lot_uid: string | null;
+  design_uid: string | null;
+  failure_mode: string;
+  detected_at: string;
+  classification: string;
+  status: string;
+  hypothesis: string;
+  affected_scope: string;
+  owner: string;
+  supplier_name?: string;
+  part_serial?: string | null;
+}
+
+export interface QualityReport {
+  report_uid: string;
+  failure_uid: string;
+  kind: 'fatigue' | 'endurance' | 'teardown' | 'supplier' | 'validation' | string;
+  title: string;
+  version: string;
+  owner: string;
+  part_uid: string | null;
+  engine_uid: string | null;
+  design_uid: string | null;
+  site_uid: string | null;
+  sample_size: number;
+  status: string;
+  date: string;
+  method: string;
+  equipment: string;
+  calibration: string;
+  conditions: string;
+  conclusion: string;
+  limitations: string;
+  raw_files: string[];
+  body: string;
+  sha256: string;
+  source_uri: string;
+}
+
+export interface QualityMeasurement {
+  measurement_uid: string;
+  report_uid: string;
+  metric: string;
+  value: number;
+  unit: string;
+  lower: number | null;
+  upper: number | null;
+  judgement: string;
+  sample_no: string;
+  method: string;
+  repeat: number;
+  recorded_at: string;
+}
+
+export interface RiskRow {
+  risk_uid: string;
+  revision_uid: string;
+  scope: string;
+  owner: string;
+  site_uid: string | null;
+  design_uid: string | null;
+  function?: string;
+  characteristic?: string;
+  failure_mode?: string;
+  effect?: string;
+  cause?: string;
+  severity?: number;
+  occurrence?: number;
+  detection?: number;
+  rpn?: number;
+  action_priority?: string;
+  prevention?: string;
+  detection_control?: string;
+  notes?: string;
+  operation?: string;
+  specification?: string;
+  measurement?: string;
+  sample_size?: string;
+  frequency?: string;
+  control_method?: string;
+  reaction_plan?: string;
+}
+
+export interface WorkflowDocument {
+  document_uid: string;
+  scope: 'DFMEA' | 'PFMEA' | 'CP' | string;
+  owner: string;
+  before_uid: string;
+  after_uid: string;
+  status: string;
+  changes: Array<{ field: string; before: string; after: string }>;
+  before: RiskRow[];
+  after: RiskRow[];
+  reason: string;
+  basis: string;
+  approval: string;
+  case_scoped: boolean;
+}
+
+export interface WorkflowStage {
+  id: string;
+  title: string;
+  status: 'complete' | 'blocked' | 'pending' | string;
+  summary: string;
+  details: string[];
+  evidence: string[];
+}
+
+export interface WorkflowPlan {
+  fictional: boolean;
+  mode: string;
+  notice: string;
+  query: string;
+  documents: WorkflowDocument[];
+  status: string;
+  failure: QualityFailure;
+  candidates: QualityFailure[];
+  stages: WorkflowStage[];
+  closure_eligible: boolean;
+  production_closure_status: string;
+  sources: Array<{ title: string; url: string }>;
+  root_cause: Record<string, unknown> | null;
+  action: Record<string, unknown> | null;
+  verification_count: number;
+  receipt: Record<string, unknown> | null;
+}
+
+export interface QualityThreadData {
+  version: string;
+  fictional: boolean;
+  notice: string;
+  as_of: string;
+  questions: Record<string, unknown>;
+  suppliers: Array<{ supplier_uid: string; name: string; status: string; scope: string; contact_role: string }>;
+  sites: Array<{ site_uid: string; supplier_uid: string; name: string; process_scope: string }>;
+  materials: Array<Record<string, unknown>>;
+  designs: Array<Record<string, unknown>>;
+  agreements: Array<Record<string, unknown>>;
+  lots: Array<Record<string, unknown>>;
+  parts: Array<Record<string, unknown>>;
+  engines: Array<Record<string, unknown>>;
+  installations: Array<Record<string, unknown>>;
+  reports: QualityReport[];
+  measurements: QualityMeasurement[];
+  failures: QualityFailure[];
+  causes: Array<Record<string, unknown>>;
+  evidence: Array<Record<string, unknown>>;
+  actions: Array<Record<string, unknown>>;
+  verifications: Array<Record<string, unknown>>;
+  revisions: Array<Record<string, unknown>>;
+  risk_rows: RiskRow[];
+  control_rows: RiskRow[];
+  revision_links: Array<Record<string, unknown>>;
+  logic: Array<{ title: string; body: string }>;
+  [key: string]: unknown;
+}
+
+export interface QualityQueryEntry {
+  fictional: boolean;
+  intent: string;
+  question: string;
+  answer: string;
+  rows: Array<Record<string, unknown>>;
+  row_count: number;
+}
+
+export type QualityQueriesMap = Record<string, QualityQueryEntry>;
+
+export interface OntologyData {
+  id: string;
+  name: string;
+  version: string;
+  created_date: string;
+  status: string;
+  stages: Array<{ id: string; name: string; description?: string; [key: string]: unknown }>;
+  systems: Array<{ id: string; name: string; category?: string; description?: string; [key: string]: unknown }>;
+  entities: Array<{
+    id: string;
+    name: string;
+    system?: string;
+    stage?: string;
+    primary_key?: string;
+    description?: string;
+    fields?: Array<Record<string, unknown> | string>;
+    [key: string]: unknown;
+  }>;
+  relationships: Array<{
+    id?: string;
+    from: string;
+    to: string;
+    type?: string;
+    key?: string;
+    description?: string;
+    [key: string]: unknown;
+  }>;
+  rules: Array<{ id?: string; title?: string; name?: string; description?: string; severity?: string; [key: string]: unknown }>;
+  views: Array<Record<string, unknown>>;
+  site_checklist: Array<Record<string, unknown>>;
+}
+
+export interface RecordStar {
+  key: string; // `${kind}:${index}`
+  kind: string;
+  index: number;
+  uid: string;
+  label: string;
+  summary: string;
+  color: string;
+  angle: number;
+  radiusNorm: number; // 0.14..0.98
+  size: number;
+  depth: number;
+  raw: Record<string, unknown>;
+}
+
+
+============================================================
+FILE: src/index.css (3137 bytes)
+============================================================
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Chakra Petch', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --font-sans: 'IBM Plex Sans', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    background-color: #03060a;
+    color: #dce8f2;
+    font-family: var(--font-sans);
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp custom scrollbars for high-density command console */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(6, 12, 20, 0.7);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.24);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.45);
+}
+
+/* Subtle telemetry panel frame */
+.hud-panel {
+  background: linear-gradient(180deg, rgba(8, 15, 25, 0.92) 0%, rgba(4, 9, 16, 0.96) 100%);
+  border: 1px solid rgba(56, 189, 248, 0.14);
+  box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.06);
+}
+
+.hud-panel-amber {
+  background: linear-gradient(180deg, rgba(20, 15, 8, 0.88) 0%, rgba(7, 10, 16, 0.96) 100%);
+  border: 1px solid rgba(250, 204, 21, 0.22);
+  box-shadow: inset 0 1px 0 rgba(250, 204, 21, 0.08);
+}
+
+.hud-grid-bg {
+  background-image:
+    linear-gradient(rgba(34, 211, 238, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 211, 238, 0.028) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.glow-emerald {
+  text-shadow: 0 0 16px rgba(74, 222, 128, 0.55), 0 0 36px rgba(16, 185, 129, 0.28);
+}
+
+.glow-cyan {
+  text-shadow: 0 0 14px rgba(34, 211, 238, 0.55);
+}
+
+.glow-amber {
+  text-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
+}
+
+@keyframes scanline {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(420%);
+  }
+}
+
+.animate-scanline {
+  animation: scanline 6s linear infinite;
+}
+
+@keyframes cursor-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.animate-cursor {
+  animation: cursor-blink 1.05s steps(1) infinite;
+}
+
+@keyframes flash-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-flash-in {
+  animation: flash-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes card-pop {
+  0% {
+    opacity: 0;
+    transform: translate3d(-16px, 6px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-card-pop {
+  animation: card-pop 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes ticker-scroll {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-50%); }
+}
+
+.animate-ticker {
+  animation: ticker-scroll 18s linear infinite;
+}
+
+.animate-ticker:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-scanline,
+  .animate-cursor,
+  .animate-ticker,
+  .animate-flash-in {
+    animation: none !important;
+  }
+}
+
+
+============================================================
+FILE: index.html (1189 bytes)
+============================================================
+<!doctype html>
+<html lang="zh-CN" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#03060a" />
+    <title>质量闭环星图 v5 · 供应链控制终端</title>
+    <meta name="description" content="柴油机曲轴全链路质量闭环星图控制台，集成辐射星图、九步追溯动画、实验报告、FMEA 修订对比与本体问答。" />
+    <meta property="og:title" content="质量闭环星图 v5 · 供应链控制终端" />
+    <meta property="og:description" content="柴油机曲轴全链路质量闭环星图控制台，集成辐射星图、九步追溯动画、实验报告、FMEA 修订对比与本体问答。" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body class="bg-[#03060a] text-[#dce8f2] antialiased selection:bg-cyan-500/30 selection:text-cyan-100">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

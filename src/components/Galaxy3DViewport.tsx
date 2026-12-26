@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { Crosshair, Maximize2, Minimize2, Pause, Play, RotateCcw, Sparkles, X } from 'lucide-react';
+import { Crosshair, LayoutGrid, Maximize2, Minimize2, Pause, Play, RotateCcw, Sparkles, X } from 'lucide-react';
 import type { Star3DNode } from '../lib/expandedDataset';
 import { STAGES } from '../lib/qualityEngine';
 import type { WorkflowPlan } from '../types/quality';
@@ -32,12 +32,16 @@ interface Galaxy3DViewportProps {
   onToggleFunnel: () => void;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
+  zenMode?: boolean;
+  onToggleZen?: () => void;
 }
 
 const _tmpVec = new THREE.Vector3();
 const _tmpColor = new THREE.Color();
 
-const _coolDot = new THREE.Color('#93c5fd');
+const _coolDot = new THREE.Color('#38bdf8');
+const _emeraldArc = new THREE.Color('#34d399');
+const _cyanArc = new THREE.Color('#22d3ee');
 const _goldHot = new THREE.Color('#fef08a');
 const _goldBright = new THREE.Color('#facc15');
 const _amberEdge = new THREE.Color('#f59e0b');
@@ -81,42 +85,46 @@ const STAR_VERT = `
     // True 3D spherical normal relative to orb center (0,0,0) in view space!
     vec4 mvCenter = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
     vec3 sphN = normalize(mvPos.xyz - mvCenter.xyz + vec3(0.0001));
-    // Strong sculptural front-facing vs rear-facing spherical curvature!
-    float facing = clamp(sphN.z * 0.5 + 0.5, 0.0, 1.0); // 1 = front face, 0 = back face
-    // Real directional 3D sunlight from upper-front-right
-    float lambert = clamp(dot(sphN, normalize(vec3(0.45, 0.42, 0.78))), 0.0, 1.0);
-    float depth = clamp((40.0 - dist) / 25.0, 0.0, 1.0);
+    // Aggressive front-vs-back hemisphere separation -> instant unmistakable 3D volume!
+    float facing = clamp(sphN.z * 0.5 + 0.5, 0.0, 1.0);
+    float frontPop = pow(facing, 2.2);
+    // Real directional 3D sunlight + glossy Blinn-Phong specular dome highlight
+    vec3 lightDir = normalize(vec3(0.36, 0.40, 0.84));
+    float lambert = clamp(dot(sphN, lightDir), 0.0, 1.0);
+    float spec = pow(clamp(dot(sphN, normalize(vec3(0.28, 0.34, 0.90))), 0.0, 1.0), 6.0);
+    float depth = clamp((38.0 - dist) / 22.0, 0.0, 1.0);
 
     // Clean vertical split: LEFT small twinkling silver/ice dots, RIGHT blazing 24K golden burst!
-    float side = smoothstep(-2.2, 1.8, mvPos.x);
+    float side = smoothstep(-2.0, 1.8, mvPos.x);
     vSide = side;
 
     // Delicate intermittent sparkle twinkle (gold coin shimmer on right, crisp starlight on left)
     float w = sin(uTime * (2.5 + fract(aFireOrder * 17.3) * 2.8) + aFireOrder * 47.0);
-    float glint = pow(max(0.0, w), 10.0) * (0.35 + 0.65 * facing);
+    float glint = pow(max(0.0, w), 9.5) * (0.15 + 0.85 * frontPop);
     float spark = (shoot > 0.02 && shoot < 0.99) ? (1.0 - abs(shoot - 0.5) * 1.8) : 0.0;
-    vGlint = clamp(glint + spark * 0.65 * side, 0.0, 1.0);
+    vGlint = clamp(glint + spark * 0.7 * side, 0.0, 1.0);
 
-    // Shade back side softly darker and front-upper face brighter -> instant unmistakable 3D sphere!
-    float shade = 0.24 + 0.36 * facing + 0.52 * lambert;
-    vec3 coolCol = mix(vec3(0.56, 0.80, 0.98), vec3(0.92, 0.96, 1.0), fract(aFireOrder * 11.3)) * shade;
-    vec3 goldCol = mix(vec3(1.0, 0.64, 0.02), vec3(1.0, 0.88, 0.16), fract(aFireOrder * 13.7)) * (0.35 + 0.75 * shade);
+    // Deeply shaded rear hemisphere + luminous gleaming front-upper dome!
+    float shade = 0.09 + 0.28 * frontPop + 0.58 * lambert + 0.42 * spec;
+    vec3 coolCol = mix(vec3(0.45, 0.74, 0.98), vec3(0.95, 0.98, 1.0), fract(aFireOrder * 11.3)) * shade;
+    vec3 goldCol = mix(vec3(1.0, 0.62, 0.02), vec3(1.0, 0.90, 0.20), fract(aFireOrder * 13.7)) * (0.18 + 0.92 * shade);
     vec3 baseCol = mix(coolCol, goldCol, side);
-    vec3 litCol = mix(baseCol, mix(vec3(1.0), vec3(1.0, 0.96, 0.52), side), vGlint * 0.75);
+    vec3 litCol = mix(baseCol, mix(vec3(1.0), vec3(1.0, 0.97, 0.58), side), clamp(vGlint * 0.78 + spec * 0.28, 0.0, 1.0));
 
     vColor = mix(litCol, aColor, aLocked * 0.75);
 
-    // Strong foreshortening size difference between front & back hemisphere
-    float perspScale = 0.42 + pow(facing, 1.25) * 0.95;
-    float leftSize = aSize * 0.62 + glint * 2.0;
-    float rightSize = aSize * 1.15 + vGlint * 4.6;
+    // Strong 3D perspective size pop: tiny recessed rear dots, bold gleaming foreground pearls!
+    float perspScale = 0.26 + pow(facing, 1.65) * 1.24;
+    float leftSize = aSize * 0.64 + glint * 2.4;
+    float rightSize = aSize * 1.22 + vGlint * 5.0;
     float sizeFinal = mix(leftSize, rightSize, side) * perspScale + (aLocked * 2.0);
 
-    float leftAlpha = (0.14 + pow(facing, 1.5) * 0.72 + glint * 0.45);
-    float rightAlpha = (0.20 + pow(facing, 1.35) * 0.80) * mix(0.28, 1.0, eased) + vGlint * 0.48;
+    // Strongly dim far hemisphere so front curvature pops unmistakably in 3D
+    float leftAlpha = 0.06 + frontPop * 0.90 + glint * 0.48;
+    float rightAlpha = (0.08 + frontPop * 0.92) * mix(0.32, 1.0, eased) + vGlint * 0.5;
     vAlpha = clamp(mix(mix(leftAlpha, rightAlpha, side), 1.0, aLocked), 0.0, 1.0);
 
-    gl_PointSize = clamp(sizeFinal * uPixelRatio * (44.0 / dist), 1.2, 24.0 + depth * 2.0);
+    gl_PointSize = clamp(sizeFinal * uPixelRatio * (44.0 / dist), 1.0, 26.0 + depth * 2.0);
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -163,25 +171,27 @@ const MIST_VERT = `
     vec4 mvCenter = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
     vec3 sphN = normalize(mvPos.xyz - mvCenter.xyz + vec3(0.0001));
     float facing = clamp(sphN.z * 0.5 + 0.5, 0.0, 1.0);
-    float lambert = clamp(dot(sphN, normalize(vec3(0.45, 0.42, 0.78))), 0.0, 1.0);
+    float frontPop = pow(facing, 2.2);
+    float lambert = clamp(dot(sphN, normalize(vec3(0.36, 0.40, 0.84))), 0.0, 1.0);
+    float spec = pow(clamp(dot(sphN, normalize(vec3(0.28, 0.34, 0.90))), 0.0, 1.0), 6.0);
     float dist = max(6.0, -mvPos.z);
 
-    float side = smoothstep(-2.2, 2.0, mvPos.x);
+    float side = smoothstep(-2.0, 1.8, mvPos.x);
     vSide = side;
 
     float w = sin(uTime * (2.2 + fract(aPhase * 0.43) * 3.0) + aPhase * 5.7);
-    float glint = pow(max(0.0, w), 11.0) * (0.25 + 0.75 * facing);
+    float glint = pow(max(0.0, w), 10.5) * (0.12 + 0.88 * frontPop);
     vGlint = glint;
 
-    float shade = 0.22 + 0.34 * facing + 0.56 * lambert;
-    vec3 coolC = mix(vec3(0.56, 0.80, 0.98), vec3(0.92, 0.96, 1.0), fract(aPhase * 0.31)) * shade;
-    vec3 goldC = mix(vec3(1.0, 0.66, 0.04), vec3(1.0, 0.90, 0.20), fract(aPhase * 0.67)) * (0.32 + 0.75 * shade);
+    float shade = 0.07 + 0.34 * frontPop + 0.66 * lambert + 0.50 * spec;
+    vec3 coolC = mix(vec3(0.45, 0.78, 1.0), vec3(0.96, 0.99, 1.0), fract(aPhase * 0.31)) * shade;
+    vec3 goldC = mix(vec3(1.0, 0.65, 0.04), vec3(1.0, 0.91, 0.24), fract(aPhase * 0.67)) * (0.14 + 0.94 * shade);
     vColor = mix(coolC, goldC, side);
 
-    float baseA = mix(0.12 + pow(facing, 1.55) * 0.68, 0.18 + pow(facing, 1.4) * 0.78, side);
+    float baseA = mix(0.025 + frontPop * 0.56, 0.035 + frontPop * 0.62, side);
     vAlpha = clamp(baseA + glint * 0.52, 0.0, 1.0);
-    float sz = aSize * mix(0.68, 1.08, side) * (0.40 + pow(facing, 1.25) * 0.98) + glint * 3.0;
-    gl_PointSize = clamp(sz * uPixelRatio * (40.0 / dist), 1.2, 15.0);
+    float sz = aSize * mix(0.58, 1.02, side) * (0.24 + pow(facing, 1.65) * 1.24) + glint * 2.8;
+    gl_PointSize = clamp(sz * uPixelRatio * (40.0 / dist), 1.0, 14.0);
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -234,19 +244,21 @@ const SPOKE_VERT = `
     vec4 mvTip = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * mvPos;
 
-    // Mask lines strictly to the RIGHT hemisphere (just like the video!)
-    float rightMask = smoothstep(-1.8, 2.4, mvTip.x);
+    // Mask lines boldly to the RIGHT hemisphere, with whisper-soft faint depth near the inner left core!
+    float rightMask = smoothstep(-2.4, 2.2, mvTip.x);
+    float innerLeft = (1.0 - rightMask) * smoothstep(11.5, 2.5, length(position)) * 0.14;
     float spark = (shoot > 0.02 && shoot < 0.99) ? (1.0 - abs(shoot - 0.5) * 1.8) : 0.0;
 
-    // Rich molten gold ray fading warmly from core to bright amber-gold tip!
-    vec3 goldRay = mix(vec3(1.0, 0.90, 0.42), vec3(1.0, 0.68, 0.05), aEndFlag);
-    vColor = mix(goldRay, aColor, aLocked * 0.7);
+    // Layered molten gold ray (warm bright core -> rich amber-gold outer tip; subtle cool silver if innerLeft)
+    vec3 goldRay = mix(vec3(1.0, 0.92, 0.48), vec3(1.0, 0.66, 0.06), aEndFlag);
+    vec3 silverRay = vec3(0.72, 0.86, 1.0);
+    vColor = mix(mix(silverRay, goldRay, rightMask), aColor, aLocked * 0.72);
 
     float dist = max(8.0, -mvPos.z);
-    float depth = clamp((48.0 - dist) / 31.0, 0.0, 1.0);
-    float endMul = mix(0.32, 0.96 + spark * 0.5, aEndFlag);
-    float vis = max(aVisible * rightMask, aLocked);
-    vAlpha = clamp(aBaseAlpha * endMul * (0.45 + depth * 0.55) * vis * max(eased, aLocked), 0.0, 1.0);
+    float depth = clamp((54.0 - dist) / 36.0, 0.0, 1.0);
+    float endMul = mix(0.28, 1.0 + spark * 0.55, aEndFlag);
+    float vis = max(aVisible * max(rightMask, innerLeft), aLocked);
+    vAlpha = clamp(aBaseAlpha * endMul * (0.40 + depth * 0.60) * vis * max(mix(0.45, 1.0, eased), aLocked), 0.0, 1.0);
   }
 `;
 
@@ -275,7 +287,43 @@ const ARC_FRAG = `
   varying vec3 vColor;
   varying float vAlpha;
   void main() {
+    if (vAlpha < 0.01) discard;
     gl_FragColor = vec4(vColor, vAlpha);
+  }
+`;
+
+// Crisp concentric target-ring halo markers for key milestone nodes (seen in reference frame)
+const RING_VERT = `
+  attribute float aSize;
+  attribute vec3 aColor;
+  attribute float aPhase;
+  uniform float uPixelRatio;
+  uniform float uTime;
+  varying vec3 vColor;
+  varying float vPulse;
+  void main() {
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    float dist = max(8.0, -mvPos.z);
+    vColor = aColor;
+    vPulse = 0.65 + 0.35 * sin(uTime * 2.2 + aPhase);
+    gl_PointSize = clamp(aSize * uPixelRatio * (38.0 / dist), 6.0, 26.0);
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+const RING_FRAG = `
+  varying vec3 vColor;
+  varying float vPulse;
+  void main() {
+    vec2 uv = gl_PointCoord - vec2(0.5);
+    float d = length(uv);
+    if (d > 0.5) discard;
+    float outerRing = smoothstep(0.055, 0.0, abs(d - 0.38));
+    float midGlow = smoothstep(0.24, 0.0, d) * 0.38;
+    float centerDot = smoothstep(0.11, 0.0, d);
+    float a = (outerRing * 0.78 + midGlow + centerDot) * vPulse;
+    vec3 col = mix(vColor, vec3(1.0, 0.98, 0.85), centerDot * 0.7);
+    gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
   }
 `;
 
@@ -297,6 +345,8 @@ export const Galaxy3DViewport: React.FC<Galaxy3DViewportProps> = ({
   onToggleFunnel,
   isFullscreen = false,
   onToggleFullscreen,
+  zenMode = false,
+  onToggleZen,
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -359,24 +409,73 @@ export const Galaxy3DViewport: React.FC<Galaxy3DViewportProps> = ({
     mount.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(52, width / height, 0.5, 220);
-    camera.position.set(0, 0.5, 27.5);
+    const camera = new THREE.PerspectiveCamera(56, width / height, 0.5, 240);
+    camera.position.set(0, 0.5, 27.6);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = !isSoftwareGl;
     controls.dampingFactor = 0.06;
     controls.enablePan = false;
-    controls.minDistance = 15;
-    controls.maxDistance = 52;
+    controls.minDistance = 14;
+    controls.maxDistance = 56;
     controls.autoRotate = false;
     controls.addEventListener('start', () => { resetAnimRef.current = false; });
     controlsRef.current = controls;
 
     const galaxy = new THREE.Group();
-    galaxy.scale.set(1.03, 0.92, 1.03);
+    galaxy.scale.set(1.02, 0.98, 1.02);
     scene.add(galaxy);
 
-    // Pure deep-void center golden supernova pinprick core (NO outer rings, NO bubble halo!)
+    // Soft rimless radial volumetric 3D sapphire-obsidian dome (NO wireframe ring, NO visible edge!)
+    // Gives glossy planetary curvature behind the crisp foreground stardust & jewel-tone silk arcs!
+    const depthBallGeo = new THREE.SphereGeometry(10.1, 48, 36);
+    const depthBallMat = new THREE.ShaderMaterial({
+      vertexShader: `
+        varying vec3 vNormalV;
+        varying vec3 vViewPos;
+        void main() {
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vViewPos = -mv.xyz;
+          vNormalV = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vNormalV;
+        varying vec3 vViewPos;
+        void main() {
+          float ndv = clamp(dot(normalize(vNormalV), normalize(vViewPos)), 0.0, 1.0);
+          // Invisible at silhouette edge -> zero outer circle line!
+          float alpha = pow(ndv, 1.35) * 0.88;
+          // Rich 3D key-light + upper-front-right specular sheen on curved sapphire dome
+          vec3 n = normalize(vNormalV);
+          float keyLight = clamp(dot(n, normalize(vec3(0.38, 0.44, 0.82))), 0.0, 1.0);
+          float spec = pow(clamp(dot(n, normalize(vec3(0.28, 0.34, 0.90))), 0.0, 1.0), 5.0);
+          vec3 baseCol = mix(vec3(0.008, 0.014, 0.028), vec3(0.045, 0.095, 0.175), pow(keyLight, 1.8));
+          vec3 col = baseCol + vec3(0.06, 0.11, 0.19) * spec * 0.65;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.NormalBlending,
+    });
+    // Tighter invisible depth-only core occluder (r=7.2) so far-back core dots hide cleanly
+    // while the plump front dome glows brightly without a hollow dark middle!
+    const depthOccGeo = new THREE.SphereGeometry(7.2, 40, 30);
+    const depthOccMat = new THREE.MeshBasicMaterial({
+      colorWrite: false,
+      depthWrite: true,
+    });
+    const depthOccMesh = new THREE.Mesh(depthOccGeo, depthOccMat);
+    depthOccMesh.renderOrder = -4;
+    galaxy.add(depthOccMesh);
+
+    const depthBallMesh = new THREE.Mesh(depthBallGeo, depthBallMat);
+    depthBallMesh.renderOrder = -2;
+    galaxy.add(depthBallMesh);
+
+    // Pure deep-void center golden supernova pinprick core (always crisp in front of depth absorber!)
     const coreCanvas = document.createElement('canvas');
     coreCanvas.width = 128;
     coreCanvas.height = 128;
@@ -396,9 +495,11 @@ export const Galaxy3DViewport: React.FC<Galaxy3DViewportProps> = ({
         transparent: true,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
+        depthTest: false,
       })
     );
-    coreSprite.scale.set(3.8 / 1.03, 3.8 / 0.92, 1);
+    coreSprite.renderOrder = 3;
+    coreSprite.scale.set(3.8 / 1.02, 3.8 / 0.98, 1);
     galaxy.add(coreSprite);
 
     const starCount = nodes.length;
@@ -406,20 +507,34 @@ export const Galaxy3DViewport: React.FC<Galaxy3DViewportProps> = ({
     const isWarm = new Uint8Array(starCount);
     const hasSpoke = new Uint8Array(starCount);
 
+    // Balanced 3D dandelion-globe radii:
+    // - ~76% tightly define an unmistakable round 3D sphere (r = 9.8..11.6)
+    // - ~10% inner volumetric depth (r = 5.4..9.6)
+    // - ~14% delicate unequal outer escaping stars & layered golden spears (r = 11.6..14.3)
+    const getOrganicRadius = (n: Star3DNode, i: number) => {
+      const h1 = ((i * 197 + 31) % 1000) / 1000;
+      const h2 = ((i * 421 + 17) % 1000) / 1000;
+      if (n.isCore) {
+        if (h2 < 0.72) return 9.6 + h1 * 2.1;  // crisp bright sphere body
+        return 11.7 + h1 * 2.6;                // graceful escaping key golden rays
+      }
+      if (h2 < 0.10) return 5.4 + h1 * 4.2;    // inner 3D volume
+      if (h2 < 0.84) return 9.8 + h1 * 1.8;    // unmistakably round dense sphere shell!
+      return 11.6 + h1 * 2.7;                  // soft irregular outer stars & spears past rim!
+    };
+
     nodes.forEach((n, i) => {
-      const warm = n.x3 > -0.8;
+      const warm = n.x3 > -0.9;
       isWarm[i] = warm ? 1 : 0;
-      // Rich crisp rays ONLY on right side (shader also masks mvTip.x dynamically during rotation!)
-      hasSpoke[i] = n.isCore || i % 3 === 0 ? 1 : 0;
+      hasSpoke[i] = (n.isCore && i % 2 === 0) || i % 6 === 0 ? 1 : 0;
       const angle = Math.atan2(n.y3, n.x3);
       const normAngle = ((angle + Math.PI * 0.52) + Math.PI * 2) % (Math.PI * 2) / (Math.PI * 2);
       const jitter = ((i * 73) % 100) * 0.0028;
       fireOrder[i] = Math.min(0.99, Math.max(0.01, normAngle * 0.85 + jitter));
     });
 
-    // 1) Dense spherical-shell twinkling mist (1,600 dots locked tightly on curved shell!)
-    //    No outer circles needed — true spherical surface curvature + Lambert shading pops in 3D!
-    const mistCount = 1600;
+    // 1) Ultra-dense Fibonacci 3D star globe (14,000 GPU dots + 1,508 nodes = 15,508 total stars!)
+    const mistCount = 14000;
     const mistPos = new Float32Array(mistCount * 3);
     const mistSize = new Float32Array(mistCount);
     const mistPhase = new Float32Array(mistCount);
@@ -428,13 +543,20 @@ export const Galaxy3DViewport: React.FC<Galaxy3DViewportProps> = ({
       const y = 1 - (i / (mistCount - 1)) * 2;
       const rr = Math.sqrt(Math.max(0, 1 - y * y));
       const th = goldenAngle * i;
-      // 85% tightly wrapped on crisp spherical surface shell (r=11.2..12.25), 15% soft inner depth!
-      const h = ((i * 83) % 100) / 100;
-      const rad = i % 7 === 0 ? 5.0 + h * 5.6 : 11.2 + h * 1.05;
+      const h = ((i * 83 + 11) % 100) / 100;
+      const tier = ((i * 37) % 100) / 100;
+      const rad =
+        tier < 0.08
+          ? 7.8 + h * 2.2    // inner volumetric glow dust
+          : tier < 0.52
+          ? 10.1 + h * 0.72  // ultra-dense crisp primary Fibonacci 3D surface!
+          : tier < 0.88
+          ? 10.75 + h * 0.9  // plush outer curved shell layer
+          : 11.6 + h * 2.7;  // feathered escaping outer stardust halo!
       mistPos[i * 3] = Math.cos(th) * rr * rad;
       mistPos[i * 3 + 1] = y * rad;
       mistPos[i * 3 + 2] = Math.sin(th) * rr * rad;
-      mistSize[i] = i % 10 === 0 ? 3.1 : 1.3 + (i % 4) * 0.34;
+      mistSize[i] = i % 43 === 0 ? 2.9 : i % 11 === 0 ? 1.65 : 0.78 + (i % 4) * 0.2;
       mistPhase[i] = i * 0.41;
     }
     const mistGeo = new THREE.BufferGeometry();
@@ -451,7 +573,7 @@ export const Galaxy3DViewport: React.FC<Galaxy3DViewportProps> = ({
     });
     galaxy.add(new THREE.Points(mistGeo, mistMat));
 
-    // 2) 1,508 REAL+EXPANDED Star Nodes (small twinkling cool left / blazing golden right!)
+    // 2) 1,508 REAL+EXPANDED Star Nodes placed across the exact organic multi-tier burst
     const starPos = new Float32Array(starCount * 3);
     const starCol = new Float32Array(starCount * 3);
     const starSize = new Float32Array(starCount);
@@ -459,17 +581,18 @@ export const Galaxy3DViewport: React.FC<Galaxy3DViewportProps> = ({
     const starFire = new Float32Array(starCount);
     const starWarm = new Float32Array(starCount);
     const starLocked = new Float32Array(starCount);
+    const nodeRadii = new Float32Array(starCount);
     nodes.forEach((n, i) => {
-      // Snap node radii onto a tight sculptural globe shell (r=9.6..12.6) for crisp 3D roundness!
       const rawR = Math.hypot(n.x3, n.y3, n.z3) || 1;
-      const targetR = n.isCore ? 9.8 + n.radiusNorm * 2.8 : 11.4 + n.radiusNorm * 1.25;
+      const targetR = getOrganicRadius(n, i);
+      nodeRadii[i] = targetR;
       const scaleR = targetR / rawR;
       starPos[i * 3] = n.x3 * scaleR;
       starPos[i * 3 + 1] = n.y3 * scaleR;
       starPos[i * 3 + 2] = n.z3 * scaleR;
       starFire[i] = fireOrder[i];
       starWarm[i] = isWarm[i];
-      starSize[i] = n.size * 1.9;
+      starSize[i] = n.size * (targetR > 13.5 ? 2.15 : 1.85);
       starAlpha[i] = 0.94;
       starLocked[i] = 0;
     });
@@ -495,7 +618,44 @@ export const Galaxy3DViewport: React.FC<Galaxy3DViewportProps> = ({
     });
     galaxy.add(new THREE.Points(starGeo, starMat));
 
-    // 3) RIGHT-ONLY Golden Radial Rays shooting out cleanly from core!
+    // 2b) Special Concentric Ringed Milestone Pearls (key nodes seen floating around outer & mid burst!)
+    const ringCount = 16;
+    const ringPos = new Float32Array(ringCount * 3);
+    const ringCol = new Float32Array(ringCount * 3);
+    const ringSize = new Float32Array(ringCount);
+    const ringPhase = new Float32Array(ringCount);
+    const coreIdx = nodes.map((n, idx) => (n.isCore ? idx : -1)).filter((idx) => idx >= 0);
+    const milestonePalette = ['#34d399', '#facc15', '#38bdf8', '#fde047', '#4ade80'];
+    for (let k = 0; k < ringCount; k++) {
+      const ni = coreIdx.length > 0 ? coreIdx[Math.floor((k * coreIdx.length) / ringCount)] : k * 20;
+      const n = nodes[ni % starCount];
+      const sr = nodeRadii[ni % starCount] / (Math.hypot(n.x3, n.y3, n.z3) || 1);
+      ringPos[k * 3] = n.x3 * sr;
+      ringPos[k * 3 + 1] = n.y3 * sr;
+      ringPos[k * 3 + 2] = n.z3 * sr;
+      const c = _tmpColor.set(milestonePalette[k % milestonePalette.length]);
+      ringCol[k * 3] = c.r;
+      ringCol[k * 3 + 1] = c.g;
+      ringCol[k * 3 + 2] = c.b;
+      ringSize[k] = k % 3 === 0 ? 18.0 : 12.0;
+      ringPhase[k] = k * 1.13;
+    }
+    const ringGeo = new THREE.BufferGeometry();
+    ringGeo.setAttribute('position', new THREE.BufferAttribute(ringPos, 3));
+    ringGeo.setAttribute('aColor', new THREE.BufferAttribute(ringCol, 3));
+    ringGeo.setAttribute('aSize', new THREE.BufferAttribute(ringSize, 1));
+    ringGeo.setAttribute('aPhase', new THREE.BufferAttribute(ringPhase, 1));
+    const ringMat = new THREE.ShaderMaterial({
+      uniforms: { uPixelRatio: { value: pixelRatio }, uTime: { value: 0 } },
+      vertexShader: RING_VERT,
+      fragmentShader: RING_FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    galaxy.add(new THREE.Points(ringGeo, ringMat));
+
+    // 3) Layered Golden Radial Rays matching the EXACT multi-tier star radii!
     const spokePos = new Float32Array(starCount * 6);
     const spokeEndFlag = new Float32Array(starCount * 2);
     const spokeFire = new Float32Array(starCount * 2);
@@ -507,8 +667,7 @@ export const Galaxy3DViewport: React.FC<Galaxy3DViewportProps> = ({
       const b = i * 6;
       const ab = i * 2;
       const rawR = Math.hypot(n.x3, n.y3, n.z3) || 1;
-      const targetR = n.isCore ? 9.8 + n.radiusNorm * 2.8 : 11.4 + n.radiusNorm * 1.25;
-      const scaleR = targetR / rawR;
+      const scaleR = nodeRadii[i] / rawR;
       const sx = n.x3 * scaleR;
       const sy = n.y3 * scaleR;
       const sz = n.z3 * scaleR;
@@ -537,9 +696,9 @@ export const Galaxy3DViewport: React.FC<Galaxy3DViewportProps> = ({
     });
     galaxy.add(new THREE.LineSegments(spokeGeo, spokeMat));
 
-    // 4) Whisper-thin Inner Entity Arcs
-    const segsPerEdge = 5;
-    const activeEdges = edges.slice(0, 100);
+    // 4) Delicate Emerald/Cyan/Blue internal cross-link arcs (68 curated curves)
+    const segsPerEdge = 8;
+    const activeEdges = edges.slice(0, 68);
     const arcPos = new Float32Array(activeEdges.length * segsPerEdge * 6);
     const arcCol = new Float32Array(activeEdges.length * segsPerEdge * 6);
     const arcAlpha = new Float32Array(activeEdges.length * segsPerEdge * 2);
@@ -548,9 +707,11 @@ export const Galaxy3DViewport: React.FC<Galaxy3DViewportProps> = ({
     activeEdges.forEach((e, eIdx) => {
       const na = nodes[e.a], nb = nodes[e.b];
       if (!na || !nb) return;
-      p0.set(na.x3, na.y3, na.z3).clampLength(0, 14.8);
-      p1.set(nb.x3, nb.y3, nb.z3).clampLength(0, 14.8);
-      ctrl.copy(p0).add(p1).multiplyScalar(0.28);
+      const rA = nodeRadii[e.a] / (Math.hypot(na.x3, na.y3, na.z3) || 1);
+      const rB = nodeRadii[e.b] / (Math.hypot(nb.x3, nb.y3, nb.z3) || 1);
+      p0.set(na.x3 * rA, na.y3 * rA, na.z3 * rA).clampLength(0, 11.4);
+      p1.set(nb.x3 * rB, nb.y3 * rB, nb.z3 * rB).clampLength(0, 11.4);
+      ctrl.copy(p0).add(p1).multiplyScalar(0.38);
       for (let s = 0; s < segsPerEdge; s++) {
         const t0 = s / segsPerEdge, t1 = (s + 1) / segsPerEdge;
         const i0 = 1 - t0, i1 = 1 - t1;
@@ -614,8 +775,7 @@ export const Galaxy3DViewport: React.FC<Galaxy3DViewportProps> = ({
       for (let i = 0; i < starCount; i++) {
         const n = nodes[i];
         const rawR = Math.hypot(n.x3, n.y3, n.z3) || 1;
-        const targetR = n.isCore ? 9.8 + n.radiusNorm * 2.8 : 11.4 + n.radiusNorm * 1.25;
-        const sR = targetR / rawR;
+        const sR = nodeRadii[i] / rawR;
         _tmpVec.set(n.x3 * sR, n.y3 * sR, n.z3 * sR).applyMatrix4(gw).project(camera);
         if (_tmpVec.z > 1 || _tmpVec.z < -1) continue;
         const sx = (_tmpVec.x * 0.5 + 0.5) * width;
@@ -685,20 +845,21 @@ export const Galaxy3DViewport: React.FC<Galaxy3DViewportProps> = ({
         elapsed += dt;
         starMat.uniforms.uTime.value = elapsed;
         mistMat.uniforms.uTime.value = elapsed;
+        ringMat.uniforms.uTime.value = elapsed;
         if (autoRotateRef.current) {
           galaxy.rotation.y += dt * 0.14;
           galaxy.rotation.x = Math.sin(elapsed * 0.22) * 0.16;
         }
-        const cp = 3.6 + Math.sin(elapsed * 2.5) * 0.28;
-        coreSprite.scale.set(cp / 1.03, cp / 0.92, 1);
+        const cp = 3.7 + Math.sin(elapsed * 2.5) * 0.28;
+        coreSprite.scale.set(cp / 1.02, cp / 0.98, 1);
       }
 
       if (resetAnimRef.current) {
         const k = 1 - Math.exp(-dt * 6.0);
         camera.position.x = THREE.MathUtils.lerp(camera.position.x, 0, k);
         camera.position.y = THREE.MathUtils.lerp(camera.position.y, 0.5, k);
-        camera.position.z = THREE.MathUtils.lerp(camera.position.z, 27.5, k);
-        if (camera.position.distanceTo(_tmpVec.set(0, 0.5, 27.5)) < 0.08) resetAnimRef.current = false;
+        camera.position.z = THREE.MathUtils.lerp(camera.position.z, 27.6, k);
+        if (camera.position.distanceTo(_tmpVec.set(0, 0.5, 27.6)) < 0.08) resetAnimRef.current = false;
       }
 
       controls.update();
@@ -740,8 +901,11 @@ export const Galaxy3DViewport: React.FC<Galaxy3DViewportProps> = ({
       renderer.domElement.removeEventListener('pointermove', onMove);
       renderer.domElement.removeEventListener('pointerup', onUp);
       controls.dispose();
+      depthOccGeo.dispose(); depthOccMat.dispose();
+      depthBallGeo.dispose(); depthBallMat.dispose();
       mistGeo.dispose(); mistMat.dispose();
       starGeo.dispose(); starMat.dispose();
+      ringGeo.dispose(); ringMat.dispose();
       spokeGeo.dispose(); spokeMat.dispose();
       arcGeo.dispose(); arcMat.dispose();
       coreSprite.material.dispose();
@@ -839,7 +1003,7 @@ export const Galaxy3DViewport: React.FC<Galaxy3DViewportProps> = ({
 
     const arcCol = (arcGeo.attributes.aColor as THREE.BufferAttribute).array as Float32Array;
     const arcAlpha = (arcGeo.attributes.aAlpha as THREE.BufferAttribute).array as Float32Array;
-    const segsPerEdge = 5;
+    const segsPerEdge = 8;
     activeEdges.forEach((e, eIdx) => {
       const sa = nodes[e.a], sb = nodes[e.b];
       if (!sa || !sb) return;
@@ -847,8 +1011,17 @@ export const Galaxy3DViewport: React.FC<Galaxy3DViewportProps> = ({
       const bHit = curHits.has(sb.key) || priorHits.has(sb.key);
       const bothCur = curHits.has(sa.key) && curHits.has(sb.key);
       const touchesSel = sa.key === selectedStarKey || sb.key === selectedStarKey;
-      const col = touchesSel ? _white : bothCur ? stageCol : aHit && bHit ? _goldBright : _coolDot;
-      const al = touchesSel ? 0.72 : bothCur ? 0.46 : aHit && bHit ? 0.14 : 0.02;
+      const ambientArc = eIdx % 3 === 0 ? _emeraldArc : eIdx % 3 === 1 ? _cyanArc : _coolDot;
+      const col = touchesSel ? _white : bothCur ? _emeraldArc : aHit && bHit ? _cyanArc : ambientArc;
+      const al = touchesSel
+        ? 0.90
+        : bothCur
+        ? 0.56
+        : aHit && bHit
+        ? 0.24
+        : eIdx % 2 === 0
+        ? 0.14
+        : 0.08;
       for (let s = 0; s < segsPerEdge; s++) {
         const base = (eIdx * segsPerEdge + s) * 6;
         const ab = (eIdx * segsPerEdge + s) * 2;
@@ -884,7 +1057,17 @@ export const Galaxy3DViewport: React.FC<Galaxy3DViewportProps> = ({
         />
       </div>
 
-      <div className="absolute right-2 top-2 z-20 flex items-center gap-1">
+      <div className="absolute right-2.5 top-2.5 z-20 flex items-center gap-1">
+        {onToggleZen && (
+          <button
+            type="button"
+            onClick={onToggleZen}
+            className="flex items-center gap-1 rounded-xs border border-white/15 bg-[#060c14]/90 px-2 py-0.5 text-[10px] text-slate-300 hover:border-cyan-400 hover:text-white whitespace-nowrap cursor-pointer"
+          >
+            <LayoutGrid className="h-2.5 w-2.5" />
+            {zenMode ? '看板' : '纯净'}
+          </button>
+        )}
         <button
           type="button"
           onClick={onToggleFunnel}

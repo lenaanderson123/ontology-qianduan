@@ -8,6 +8,7 @@ import { QueryView } from './components/QueryView';
 import { ReportModal } from './components/ReportModal';
 import { ReportsView } from './components/ReportsView';
 import { TetherOverlay } from './components/TetherOverlay';
+import { ZenWaveOverlay } from './components/ZenWaveOverlay';
 import {
   BottomMatrixLedger,
   GiantCounterPanel,
@@ -67,6 +68,7 @@ export default function App() {
   const [clock, setClock] = useState<string>('--:--:--');
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+  const [zenMode, setZenMode] = useState<boolean>(false);
 
   const stageArenaRef = useRef<HTMLDivElement>(null);
   const leftCardPortRefs = useRef<Array<HTMLElement | null>>([]);
@@ -480,110 +482,205 @@ export default function App() {
             <div className="font-mono-tech text-xs text-cyan-200/80">正在渲染 3D 蒲公英星图与 1,508 条记录…</div>
           </div>
         ) : activeTab === 'cockpit' ? (
-          <div
-            ref={stageArenaRef}
-            className="flex h-full min-h-0 flex-col gap-1.5 overflow-y-auto bg-[#03060a] p-1.5 lg:overflow-hidden"
-          >
-            {/* BAND 1: Upper 4-Panel Dense Telemetry Strip */}
-            <TopTelemetryBand
-              plan={plan}
-              activeStage={activeStage}
-              updaterRef={curveUpdaterRef}
-              measurements={caseMeasurements}
-            />
-
-            {/* BAND 2: Middle Hero Stage (Left 1:1 Stage Pools | Center 3D Starburst | Right 1:1 Event Stream) */}
-            <div className="grid min-h-[380px] flex-1 grid-cols-1 gap-1.5 overflow-hidden lg:min-h-0 lg:grid-cols-[235px_1fr_265px] xl:grid-cols-[260px_1fr_295px]">
-              <LeftBarColumn
-                categoryTotals={universe.categoryTotals}
+          zenMode ? (
+            <div
+              ref={stageArenaRef}
+              className="relative h-full min-h-0 w-full flex-1 overflow-hidden bg-[#020408]"
+            >
+              <Galaxy3DViewport
+                nodes={universe.nodes}
+                edges={universe.edges}
+                stageCentroids={universe.stageCentroids}
                 hitsByStage={hitsByStage}
+                cumulativeCount={cumulativeSet.size}
                 activeStage={activeStage}
-                plan={plan}
                 scanProgressRef={scanProgressRef}
-                onSelectStage={jumpToStage}
-                leftCardPortRefs={leftCardPortRefs}
+                plan={plan}
+                highlightKind={highlightKind}
+                selectedStarKey={selectedStar?.key || null}
+                onSelectStar={(st) => setSelectedStar(st)}
+                onStageBeaconsFrame={handleBeaconsFrame}
+                showFunnelCard={showFunnelCard}
+                onDismissFunnel={() => setShowFunnelCard(false)}
+                onToggleFunnel={() => setShowFunnelCard((v) => !v)}
+                isFullscreen={isFullscreen}
+                onToggleFullscreen={handleToggleFullscreen}
+                zenMode={zenMode}
+                onToggleZen={() => setZenMode((v) => !v)}
               />
 
-              <div className="relative h-full min-h-[320px] overflow-hidden rounded-xs border border-cyan-500/18">
-                <Galaxy3DViewport
-                  nodes={universe.nodes}
-                  edges={universe.edges}
-                  stageCentroids={universe.stageCentroids}
+              {/* Full-bleed graceful coral/stage wave ribbon cutting smoothly through the 3D sphere */}
+              <ZenWaveOverlay
+                activeStageRef={activeStageRef}
+                planRef={planRef}
+                beaconsRef={beaconsRef}
+              />
+
+              {/* Whisper-minimal bottom stage HUD (zero boxy panels, zero clutter) */}
+              <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex items-center justify-between px-4">
+                <div className="pointer-events-auto flex items-center gap-2.5 font-mono-tech text-[10.5px] text-slate-400">
+                  <span className="text-white/90">{activeCaseId}</span>
+                  <span className="text-slate-600">·</span>
+                  <span style={{ color: plan?.stages?.[activeStage]?.status === 'blocked' ? '#fb7185' : STAGES[activeStage]?.color || '#facc15' }}>
+                    0{activeStage + 1} {STAGES[activeStage]?.shortLabel}
+                  </span>
+                  <div className="ml-1 hidden items-center gap-1.5 sm:flex">
+                    {STAGES.map((st, idx) => {
+                      const isCur = idx === activeStage;
+                      const blk = plan?.stages?.[idx]?.status === 'blocked';
+                      return (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => jumpToStage(idx)}
+                          title={`0${idx + 1} ${st.shortLabel}`}
+                          className="h-1.5 rounded-full transition-all duration-200 cursor-pointer"
+                          style={{
+                            width: isCur ? '18px' : '6px',
+                            backgroundColor: isCur
+                              ? (blk ? '#fb7185' : st.color)
+                              : idx < activeStage
+                              ? `${st.color}88`
+                              : 'rgba(148,163,184,0.28)',
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="pointer-events-auto flex items-center gap-2 font-mono-tech text-[10px]">
+                  <button
+                    type="button"
+                    onClick={() => setIsPlaying((v) => !v)}
+                    className="rounded-xs border border-white/12 bg-[#060c14]/75 px-2 py-0.5 text-slate-300 hover:border-cyan-400 hover:text-white cursor-pointer"
+                  >
+                    {isPlaying ? '暂停' : '播放'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      climaxHoldRef.current = 0;
+                      pushProgressDom(0.02);
+                      activeStageRef.current = 0;
+                      setActiveStage(0);
+                      setIsPlaying(true);
+                      flashFunnelBriefly();
+                    }}
+                    className="rounded-xs border border-white/12 bg-[#060c14]/75 px-2 py-0.5 text-slate-300 hover:border-cyan-400 hover:text-white cursor-pointer"
+                  >
+                    重播
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div
+              ref={stageArenaRef}
+              className="flex h-full min-h-0 flex-col gap-1.5 overflow-y-auto bg-[#03060a] p-1.5 lg:overflow-hidden"
+            >
+              {/* BAND 1: Upper 4-Panel Dense Telemetry Strip */}
+              <TopTelemetryBand
+                plan={plan}
+                activeStage={activeStage}
+                updaterRef={curveUpdaterRef}
+                measurements={caseMeasurements}
+              />
+
+              {/* BAND 2: Middle Hero Stage (Left 1:1 Stage Pools | Center 3D Starburst | Right 1:1 Event Stream) */}
+              <div className="grid min-h-[380px] flex-1 grid-cols-1 gap-1.5 overflow-hidden lg:min-h-0 lg:grid-cols-[235px_1fr_265px] xl:grid-cols-[260px_1fr_295px]">
+                <LeftBarColumn
+                  categoryTotals={universe.categoryTotals}
                   hitsByStage={hitsByStage}
-                  cumulativeCount={cumulativeSet.size}
                   activeStage={activeStage}
-                  scanProgressRef={scanProgressRef}
                   plan={plan}
-                  highlightKind={highlightKind}
-                  selectedStarKey={selectedStar?.key || null}
-                  onSelectStar={(st) => setSelectedStar(st)}
-                  onStageBeaconsFrame={handleBeaconsFrame}
-                  showFunnelCard={showFunnelCard}
-                  onDismissFunnel={() => setShowFunnelCard(false)}
-                  onToggleFunnel={() => setShowFunnelCard((v) => !v)}
-                  isFullscreen={isFullscreen}
-                  onToggleFullscreen={handleToggleFullscreen}
+                  scanProgressRef={scanProgressRef}
+                  onSelectStage={jumpToStage}
+                  leftCardPortRefs={leftCardPortRefs}
+                />
+
+                <div className="relative h-full min-h-[320px] overflow-hidden rounded-xs border border-cyan-500/18">
+                  <Galaxy3DViewport
+                    nodes={universe.nodes}
+                    edges={universe.edges}
+                    stageCentroids={universe.stageCentroids}
+                    hitsByStage={hitsByStage}
+                    cumulativeCount={cumulativeSet.size}
+                    activeStage={activeStage}
+                    scanProgressRef={scanProgressRef}
+                    plan={plan}
+                    highlightKind={highlightKind}
+                    selectedStarKey={selectedStar?.key || null}
+                    onSelectStar={(st) => setSelectedStar(st)}
+                    onStageBeaconsFrame={handleBeaconsFrame}
+                    showFunnelCard={showFunnelCard}
+                    onDismissFunnel={() => setShowFunnelCard(false)}
+                    onToggleFunnel={() => setShowFunnelCard((v) => !v)}
+                    isFullscreen={isFullscreen}
+                    onToggleFullscreen={handleToggleFullscreen}
+                    zenMode={zenMode}
+                    onToggleZen={() => setZenMode((v) => !v)}
+                  />
+                </div>
+
+                <RightEventStream
+                  promptText={promptEcho}
+                  plan={plan}
+                  activeStage={activeStage}
+                  hitsByStage={hitsByStage}
+                  scanProgressRef={scanProgressRef}
+                  onSelectStage={jumpToStage}
+                  cardPortRefs={cardPortRefs}
                 />
               </div>
 
-              <RightEventStream
-                promptText={promptEcho}
-                plan={plan}
-                activeStage={activeStage}
-                hitsByStage={hitsByStage}
-                scanProgressRef={scanProgressRef}
-                onSelectStage={jumpToStage}
+              {/* BAND 3: Lower 3-Column Bento Floor (Polar Radar | Dense Measurement Ledger | Giant Emerald Counter) */}
+              <div className="grid h-[156px] shrink-0 grid-cols-1 gap-1.5 lg:grid-cols-[235px_1fr_265px] xl:grid-cols-[260px_1fr_295px]">
+                <PolarRadarMap
+                  activeStage={activeStage}
+                  plan={plan}
+                  hitsByStage={hitsByStage}
+                  onSelectStage={jumpToStage}
+                />
+
+                <BottomMatrixLedger
+                  measurements={caseMeasurements}
+                  reports={caseReports}
+                  onOpenReport={(r) => setOpenReport(r)}
+                />
+
+                <GiantCounterPanel
+                  updaterRef={counterUpdaterRef}
+                  totalUniverse={universe.nodes.length}
+                  hitsByStage={hitsByStage}
+                  activeStage={activeStage}
+                  isPlaying={isPlaying}
+                  speed={speed}
+                  onTogglePlay={() => setIsPlaying((v) => !v)}
+                  onReplay={() => {
+                    climaxHoldRef.current = 0;
+                    pushProgressDom(0.02);
+                    activeStageRef.current = 0;
+                    setActiveStage(0);
+                    setIsPlaying(true);
+                    flashFunnelBriefly();
+                  }}
+                  onStepNext={() => {
+                    jumpToStage((activeStage + 1) % STAGES.length);
+                  }}
+                  onChangeSpeed={(s) => setSpeed(s)}
+                />
+              </div>
+
+              {/* Live 60fps Bidirectional Glowing SVG Tether Bridge: LEFT[active] -> 3D Beacon <- RIGHT[active] */}
+              <TetherOverlay
+                activeStageRef={activeStageRef}
+                planRef={planRef}
+                leftCardPortRefs={leftCardPortRefs}
                 cardPortRefs={cardPortRefs}
+                beaconsRef={beaconsRef}
               />
             </div>
-
-            {/* BAND 3: Lower 3-Column Bento Floor (Polar Radar | Dense Measurement Ledger | Giant Emerald Counter) */}
-            <div className="grid h-[156px] shrink-0 grid-cols-1 gap-1.5 lg:grid-cols-[235px_1fr_265px] xl:grid-cols-[260px_1fr_295px]">
-              <PolarRadarMap
-                activeStage={activeStage}
-                plan={plan}
-                hitsByStage={hitsByStage}
-                onSelectStage={jumpToStage}
-              />
-
-              <BottomMatrixLedger
-                measurements={caseMeasurements}
-                reports={caseReports}
-                onOpenReport={(r) => setOpenReport(r)}
-              />
-
-              <GiantCounterPanel
-                updaterRef={counterUpdaterRef}
-                totalUniverse={universe.nodes.length}
-                hitsByStage={hitsByStage}
-                activeStage={activeStage}
-                isPlaying={isPlaying}
-                speed={speed}
-                onTogglePlay={() => setIsPlaying((v) => !v)}
-                onReplay={() => {
-                  climaxHoldRef.current = 0;
-                  pushProgressDom(0.02);
-                  activeStageRef.current = 0;
-                  setActiveStage(0);
-                  setIsPlaying(true);
-                  flashFunnelBriefly();
-                }}
-                onStepNext={() => {
-                  jumpToStage((activeStage + 1) % STAGES.length);
-                }}
-                onChangeSpeed={(s) => setSpeed(s)}
-              />
-            </div>
-
-            {/* Live 60fps Bidirectional Glowing SVG Tether Bridge: LEFT[active] -> 3D Beacon <- RIGHT[active] */}
-            <TetherOverlay
-              activeStageRef={activeStageRef}
-              planRef={planRef}
-              leftCardPortRefs={leftCardPortRefs}
-              cardPortRefs={cardPortRefs}
-              beaconsRef={beaconsRef}
-            />
-          </div>
+          )
         ) : activeTab === 'reports' ? (
           <ReportsView
             reports={data.reports}
